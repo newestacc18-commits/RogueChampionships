@@ -145,5 +145,466 @@
       flex-wrap: wrap;
       gap: 0.75rem;
       margin-bottom: 1.25rem;
+    }
+    .filter-bar input, .filter-bar select, .form-grid input, .form-grid select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .filter-bar input { flex: 1; min-width: 240px; }
+    .filter-bar input:focus, .filter-bar select:focus, .form-grid input:focus, .form-grid select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
 
-    
+    .div-pills {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .div-pill {
+      padding: 0.5rem 0.85rem;
+      font-size: 0.82rem;
+    }
+    .div-pill.active[data-div="all"] { border-color: var(--text); background: var(--surface-2); }
+    .div-pill.active[data-div="Land"] { border-color: var(--land); color: var(--land); background: rgba(245,158,11,0.1); }
+    .div-pill.active[data-div="Air"] { border-color: var(--air); color: var(--air); background: rgba(56,189,248,0.1); }
+    .div-pill.active[data-div="Aquatic"] { border-color: var(--aquatic); color: var(--aquatic); background: rgba(20,184,166,0.1); }
+
+    /* Cards Grid */
+    .classes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1rem;
+    }
+    .class-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .class-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .class-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .div-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+    .div-Land { background: rgba(245,158,11,0.14); color: var(--land); border: 1px solid rgba(245,158,11,0.3); }
+    .div-Air { background: rgba(56,189,248,0.14); color: var(--air); border: 1px solid rgba(56,189,248,0.3); }
+    .div-Aquatic { background: rgba(20,184,166,0.14); color: var(--aquatic); border: 1px solid rgba(20,184,166,0.3); }
+
+    .dino-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .dino-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      color: var(--text);
+    }
+    .dino-chip.highlight {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* Tracker & Forms */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .panel h2 {
+      font-size: 1.15rem;
+      margin-bottom: 0.35rem;
+    }
+    .panel p.sub {
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-bottom: 1rem;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.75rem;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+      font-weight: 600;
+    }
+    .field input, .field select { width: 100%; }
+
+    .sub-tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .sub-tab {
+      font-size: 0.82rem;
+      padding: 0.4rem 0.8rem;
+    }
+    .sub-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .rank-badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .progress-wrap {
+      width: 110px;
+      height: 6px;
+      background: #0d111a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+    }
+
+    /* Calculator & Ranks */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .calc-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+    .pts-pos { color: var(--win); font-weight: 700; }
+    .pts-neg { color: var(--loss); font-weight: 700; }
+
+    .ranks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.75rem;
+    }
+    .rank-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #fff;
+      padding: 0.75rem 1.1rem;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 3rem;
+      padding: 0 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge-top">Path of Titans Competitive League</div>
+  <h1>Rogue Championship Fights</h1>
+  <p>Official weight classes, 10-round set scoring calculator, Copper-to-Zenith rank ladder, and live fighter &amp; dinosaur leaderboards.</p>
+  <div class="stats-bar">
+    <div class="stat-pill"><strong>13</strong> Total Classes</div>
+    <div class="stat-pill"><strong>7</strong> Land &bull; <strong>2</strong> Air PvP &bull; <strong>4</strong> Aquatic</div>
+    <div class="stat-pill"><strong>10-Round</strong> Sets (+1/Rd, +5 Win, -5 Loss)</div>
+  </div>
+  <div class="top-actions">
+    <button class="primary" onclick="copyDiscordRules()">Copy Discord Rules &amp; Classes</button>
+    <button onclick="copyDiscordLeaderboard()">Copy Discord Leaderboard</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-tab="classes">Weight Classes &amp; Roster</button>
+    <button class="nav-tab" data-tab="tracker">Tracker &amp; Leaderboards</button>
+    <button class="nav-tab" data-tab="calculator">10-Round Set Calculator</button>
+    <button class="nav-tab" data-tab="ranks">Rank Ladder (0–900+)</button>
+  </div>
+
+  <!-- TAB 1: WEIGHT CLASSES -->
+  <div id="tab-classes" class="section active">
+    <div class="filter-bar">
+      <input type="text" id="dinoSearch" placeholder="Search dinosaur or shorthand (e.g., Hatz, Sucho, Duck, Rex, Thal, Sarco)..." oninput="renderClasses()" />
+      <div class="div-pills">
+        <button class="div-pill active" data-div="all" onclick="setDivFilter('all')">All (13)</button>
+        <button class="div-pill" data-div="Land" onclick="setDivFilter('Land')">Land Dinos (7)</button>
+        <button class="div-pill" data-div="Air" onclick="setDivFilter('Air')">Air PvP (2)</button>
+        <button class="div-pill" data-div="Aquatic" onclick="setDivFilter('Aquatic')">Aquatic Fight Club (4)</button>
+      </div>
+    </div>
+    <div id="classesGrid" class="classes-grid"></div>
+  </div>
+
+  <!-- TAB 2: TRACKER & LEADERBOARDS -->
+  <div id="tab-tracker" class="section">
+    <div class="panel">
+      <h2>Log a 10-Round Set</h2>
+      <p class="sub">Automatically awards <strong>+1 pt per round won</strong>, <strong>+5 pts for set victory</strong>, and <strong>-5 pts for set loss</strong> (minimum 0 pts).</p>
+      <div class="form-grid">
+        <div class="field">
+          <label>Division</label>
+          <select id="logDivision" onchange="populateLogClasses()"></select>
+        </div>
+        <div class="field">
+          <label>Weight Class</label>
+          <select id="logClass" onchange="populateLogDinos()"></select>
+        </div>
+        <div class="field">
+          <label>Winner Name</label>
+          <input type="text" id="logWinner" placeholder="Fighter username" />
+        </div>
+        <div class="field">
+          <label>Winner Dino</label>
+          <select id="logWinnerDino"></select>
+        </div>
+        <div class="field">
+          <label>Loser Name</label>
+          <input type="text" id="logLoser" placeholder="Opponent username" />
+        </div>
+        <div class="field">
+          <label>Loser Dino</label>
+          <select id="logLoserDino"></select>
+        </div>
+        <div class="field">
+          <label>Winner Rounds (0–10)</label>
+          <input type="number" id="logWinRounds" min="0" max="10" value="6" />
+        </div>
+        <div class="field">
+          <label>Loser Rounds (0–10)</label>
+          <input type="number" id="logLossRounds" min="0" max="10" value="4" />
+        </div>
+        <div class="field">
+          <button class="primary" style="width:100%" onclick="logMatch()">Record Set</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+        <div>
+          <h2>Rogue Ranked Standings</h2>
+          <p class="sub" style="margin-bottom:0;">Filter by Overall Server Standings, Weight Class, or Dinosaur Species.</p>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button onclick="exportJSON()">Export JSON</button>
+          <button onclick="document.getElementById('importFile').click()">Import JSON</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+        </div>
+      </div>
+
+      <div class="sub-tabs">
+        <button class="sub-tab active" data-lb="overall" onclick="setLbMode('overall')">Overall Standings</button>
+        <button class="sub-tab" data-lb="class" onclick="setLbMode('class')">By Weight Class</button>
+        <button class="sub-tab" data-lb="dino" onclick="setLbMode('dino')">By Dinosaur</button>
+      </div>
+
+      <div id="lbFilterWrap" style="margin-bottom:1rem; display:none;">
+        <select id="lbFilterSelect" onchange="renderLeaderboard()" style="background:var(--surface-2); border:1px solid var(--border); color:var(--text); padding:0.55rem 0.85rem; border-radius:8px; min-width:250px;"></select>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Fighter</th>
+              <th>Rank</th>
+              <th>Points</th>
+              <th>Sets (W–L)</th>
+              <th>Rounds (W–L)</th>
+              <th>Main Dino</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Manual Point Adjustment</h2>
+      <p class="sub">Adjust a fighter's points directly (bonuses, penalties, or corrections).</p>
+      <div class="form-grid">
+        <div class="field">
+          <label>Fighter Name</label>
+          <input type="text" id="adjPlayer" placeholder="Fighter username" />
+        </div>
+        <div class="field">
+          <label>Point Delta (+/-)</label>
+          <input type="number" id="adjDelta" placeholder="e.g. 5 or -5" />
+        </div>
+        <div class="field">
+          <label>Reason / Note</label>
+          <input type="text" id="adjReason" placeholder="Tournament bonus / correction" />
+        </div>
+        <div class="field">
+          <button style="width:100%" onclick="adjustPoints()">Apply Adjustment</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Recent Match &amp; Adjustment History</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Division / Class</th>
+              <th>Result</th>
+              <th>Score</th>
+              <th>Points Delta</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: SET CALCULATOR -->
+  <div id="tab-calculator" class="section">
+    <div class="panel">
+      <h2>10-Round Set Score Calculator</h2>
+      <p class="sub">Preview exact point changes before logging a match. Standard sets are 10 rounds (+1 per round won, +5 set win bonus, -5 set loss penalty; 5–5 ties award round points only).</p>
+      <div class="form-grid" style="margin-bottom:1.25rem;">
+        <div class="field">
+          <label>Fighter A Rounds Won</label>
+          <input type="number" id="calcA" min="0" max="10" value="7" oninput="updateCalc()" />
+        </div>
+        <div class="field">
+          <label>Fighter B Rounds Won</label>
+          <input type="number" id="calcB" min="0" max="10" value="3" oninput="updateCalc()" />
+        </div>
+      </div>
+      <div class="calc-grid" id="calcOutput"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: RANK LADDER -->
+  <div id="tab-ranks" class="section">
+    <div class="panel">
+      <h2>Rogue Championship Rank Brackets</h2>
+      <p class="sub">Every 100 points advances a fighter to the next competitive tier. Zenith is reserved for fighters at 900+ points.</p>
+      <div class="ranks-grid" id="ranksGrid"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Rogue Championship Fights &bull; Path of Titans Competitive Ranking Portal &bull; Data saved locally in your browser
+</footer>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const WEIGHT_CLASSES = [
+    // LAND DINOS (7)
+    { division: "Land", name: "Ultralight", dinos: ["Rhamphorhynchus", "Microraptor"] },
+    { division: "Land", name: "Feather Weight", dinos: ["Camptosaurus", "Deinonychus", "Latenivenatrix", "Struthiomimus"] },
+    { division: "Land", name: "Light Weight", dinos: ["Alioramus", "Concavenator", "Thalassodromeus", "Pachycephalosaurus", "Styracosaurus"] },
+    { division: "Land", name: "Middle Weight", dinos: ["Metriacanthosaurus", "Pycnonemosaurus", "Achillobator", "Ceratosaurus", "Megalania", "Hatzegopteryx"] },
+    { division: "Land", name: "Heavy Weight", dinos: ["Sarcosuchus", "Miragaia", "Albertaceratops", "Allosaurus", "Kentrosaurus", "Lambeosaurus"] },
+    { division: "Land", name: "Cruiser Weight", dinos: ["Iguanodon", "Suchomimus", "Amargasaurus", "Anodontosaurus", "Daspletosaurus", "Stegosaurus"] },
+    { division: "Land", name: "Titan Weight", dinos: ["Tyrannotitan", "Eotriceratops", "Barsboldia", "Deinocheirus", "Spinosaurus", "Tyrannosaurus Rex"] },
+    // AIR PVP (2)
+    { division: "Air", name: "Light Air", dinos: ["Thalassodromeus"] },
+    { division: "Air", name: "Heavy Air", dinos: ["Hatzegopteryx"] },
+    // AQUATIC FIGHT CLUB (4)
+    { division: "Aquatic", name: "Lightweight", dinos: ["Kaiwhekea", "Eurhinosaurus"] },
+    { division: "Aquatic", name: "Middleweight", dinos: ["Suchomimus", "Sarcosuchus"] },
+    { division: "Aquatic", name: "Heavyweight", dinos: ["Tylosaurus", "Spinosaurus", "Deinocheirus", "Leedsichthys"] },
+    { division: "Aquatic", name: "HybridWeight", dinos: ["Suchomimus", "Sarcosuchus", "Deinocheirus", "Spinosaurus"] }
+  ];
+
+  const ALIASES = {
+    "rhamph": "Rhamphorhynchus", "rhamphy": "Rhamphorhynchus",
+    "micro": "Microraptor",
+    "campto": "Camptosaurus",
+    "deinon": "Deinonychus",
+    "laten": "Latenivenatrix",
+    "struthi": "Struthiomimus",
+    "alio": "Alioramus",
+    "conca": "Concavenator", "conc": "Concavenator",
+    "thal": "Thalassodromeus",
+    "pachy": "Pachycephalosaurus",
+    "styra": "Styracosaur
