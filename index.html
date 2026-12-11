@@ -607,4 +607,507 @@
     "conca": "Concavenator", "conc": "Concavenator",
     "thal": "Thalassodromeus",
     "pachy": "Pachycephalosaurus",
-    "styra": "Styracosaur
+    "styra": "Styracosaurus
+    "metri": "Metriacanthosaurus",
+    "pycno": "Pycnonemosaurus",
+    "achillo": "Achillobator",
+    "cera": "Ceratosaurus",
+    "meg": "Megalania",
+    "hatz": "Hatzegopteryx",
+    "sarco": "Sarcosuchus",
+    "mira": "Miragaia",
+    "alberta": "Albertaceratops",
+    "allo": "Allosaurus",
+    "kentro": "Kentrosaurus",
+    "lambeo": "Lambeosaurus",
+    "iggy": "Iguanodon",
+    "sucho": "Suchomimus",
+    "amarga": "Amargasaurus",
+    "ano": "Anodontosaurus", "anodonto": "Anodontosaurus",
+    "daspleto": "Daspletosaurus", "dasp": "Daspletosaurus",
+    "stego": "Stegosaurus",
+    "titan": "Tyrannotitan",
+    "eo": "Eotriceratops", "eotrike": "Eotriceratops",
+    "bars": "Barsboldia",
+    "duck": "Deinocheirus", "deinoch": "Deinocheirus",
+    "spino": "Spinosaurus",
+    "rex": "Tyrannosaurus Rex", "trex": "Tyrannosaurus Rex",
+    "kai": "Kaiwhekea",
+    "eurhino": "Eurhinosaurus",
+    "tylo": "Tylosaurus",
+    "leeds": "Leedsichthys"
+  };
+
+  const RANKS = [
+    { name: "Copper", min: 0, max: 99, color: "#b45309" },
+    { name: "Bronze", min: 100, max: 199, color: "#d97706" },
+    { name: "Silver", min: 200, max: 299, color: "#94a3b8" },
+    { name: "Gold", min: 300, max: 399, color: "#eab308" },
+    { name: "Platinum", min: 400, max: 499, color: "#2dd4bf" },
+    { name: "Diamond", min: 500, max: 599, color: "#38bdf8" },
+    { name: "Master", min: 600, max: 699, color: "#a855f7" },
+    { name: "Grandmaster", min: 700, max: 799, color: "#ec4899" },
+    { name: "Champion", min: 800, max: 899, color: "#f97316" },
+    { name: "Zenith", min: 900, max: Infinity, color: "#ef4444" }
+  ];
+
+  const STORAGE_KEY = "rogue_championship_tracker_v1";
+  let state = loadState();
+  let activeDiv = "all";
+  let lbMode = "overall";
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return { matches: [], adjustments: [] };
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function getRank(pts) {
+    const safePts = Math.max(0, pts);
+    return RANKS.find(r => safePts >= r.min && safePts <= r.max) || RANKS[0];
+  }
+
+  // Navigation Tabs
+  document.querySelectorAll(".nav-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // Weight Classes Renderer
+  function setDivFilter(div) {
+    activeDiv = div;
+    document.querySelectorAll(".div-pill").forEach(p => {
+      p.classList.toggle("active", p.dataset.div === div);
+    });
+    renderClasses();
+  }
+
+  function renderClasses() {
+    const q = document.getElementById("dinoSearch").value.trim().toLowerCase();
+    const aliasMatch = ALIASES[q] ? ALIASES[q].toLowerCase() : null;
+    const grid = document.getElementById("classesGrid");
+    grid.innerHTML = "";
+
+    WEIGHT_CLASSES.forEach(cls => {
+      if (activeDiv !== "all" && cls.division !== activeDiv) return;
+
+      const matchesClass = cls.name.toLowerCase().includes(q) || cls.division.toLowerCase().includes(q);
+      const matchingDinos = cls.dinos.filter(d => {
+        const dl = d.toLowerCase();
+        return !q || dl.includes(q) || (aliasMatch && dl === aliasMatch);
+      });
+
+      if (q && !matchesClass && matchingDinos.length === 0) return;
+
+      const card = document.createElement("div");
+      card.className = "class-card";
+      card.innerHTML = `
+        <div class="class-header">
+          <div class="class-title">${cls.name}</div>
+          <span class="div-tag div-${cls.division}">${cls.division === "Aquatic" ? "Aquatic Fight Club" : cls.division === "Air" ? "Air PvP" : "Land Dinos"}</span>
+        </div>
+        <div class="dino-chips">
+          ${cls.dinos.map(d => {
+            const isHit = q && (d.toLowerCase().includes(q) || (aliasMatch && d.toLowerCase() === aliasMatch));
+            return `<span class="dino-chip ${isHit ? "highlight" : ""}">${d}</span>`;
+          }).join("")}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // Tracker Dropdowns
+  function populateLogClasses() {
+    const div = document.getElementById("logDivision").value;
+    const classSel = document.getElementById("logClass");
+    const filtered = WEIGHT_CLASSES.filter(c => c.division === div);
+    classSel.innerHTML = filtered.map(c => `<option value="${c.name}">${c.name}</option>`).join("");
+    populateLogDinos();
+  }
+
+  function populateLogDinos() {
+    const div = document.getElementById("logDivision").value;
+    const clsName = document.getElementById("logClass").value;
+    const cls = WEIGHT_CLASSES.find(c => c.division === div && c.name === clsName);
+    const dinos = cls ? cls.dinos : [];
+    const opts = dinos.map(d => `<option value="${d}">${d}</option>`).join("");
+    document.getElementById("logWinnerDino").innerHTML = opts;
+    document.getElementById("logLoserDino").innerHTML = opts;
+  }
+
+  function initTrackerSelectors() {
+    const divs = ["Land", "Air", "Aquatic"];
+    document.getElementById("logDivision").innerHTML = divs.map(d =>
+      `<option value="${d}">${d === "Aquatic" ? "Aquatic Fight Club" : d === "Air" ? "Air PvP" : "Land Dinos"}</option>`
+    ).join("");
+    populateLogClasses();
+  }
+
+  // Match & Point Logic
+  function calcSetDelta(winRounds, lossRounds) {
+    if (winRounds === lossRounds) {
+      return { winDelta: winRounds, lossDelta: lossRounds, tie: true };
+    }
+    return {
+      winDelta: winRounds + 5,
+      lossDelta: lossRounds - 5,
+      tie: false
+    };
+  }
+
+  function logMatch() {
+    const division = document.getElementById("logDivision").value;
+    const weightClass = document.getElementById("logClass").value;
+    const winner = document.getElementById("logWinner").value.trim();
+    const loser = document.getElementById("logLoser").value.trim();
+    const winnerDino = document.getElementById("logWinnerDino").value;
+    const loserDino = document.getElementById("logLoserDino").value;
+    const winRounds = parseInt(document.getElementById("logWinRounds").value, 10) || 0;
+    const lossRounds = parseInt(document.getElementById("logLossRounds").value, 10) || 0;
+
+    if (!winner || !loser) {
+      showToast("Enter both Winner and Loser names.");
+      return;
+    }
+    if (winner.toLowerCase() === loser.toLowerCase()) {
+      showToast("Winner and Loser must be different fighters.");
+      return;
+    }
+
+    const { winDelta, lossDelta, tie } = calcSetDelta(winRounds, lossRounds);
+
+    state.matches.unshift({
+      id: Date.now().toString(),
+      date: new Date().toLocaleDateString(),
+      division,
+      weightClass,
+      winner,
+      winnerDino,
+      loser,
+      loserDino,
+      winRounds,
+      lossRounds,
+      winDelta,
+      lossDelta,
+      tie
+    });
+
+    saveState();
+    document.getElementById("logWinner").value = "";
+    document.getElementById("logLoser").value = "";
+    renderLeaderboard();
+    renderHistory();
+    showToast(`Logged ${winner} vs ${loser} (${winRounds}–${lossRounds})`);
+  }
+
+  function adjustPoints() {
+    const player = document.getElementById("adjPlayer").value.trim();
+    const delta = parseInt(document.getElementById("adjDelta").value, 10);
+    const reason = document.getElementById("adjReason").value.trim() || "Manual adjustment";
+
+    if (!player || isNaN(delta) || delta === 0) {
+      showToast("Enter a fighter name and non-zero point value.");
+      return;
+    }
+
+    state.adjustments.unshift({
+      id: Date.now().toString(),
+      date: new Date().toLocaleDateString(),
+      player,
+      delta,
+      reason
+    });
+
+    saveState();
+    document.getElementById("adjPlayer").value = "";
+    document.getElementById("adjDelta").value = "";
+    document.getElementById("adjReason").value = "";
+    renderLeaderboard();
+    renderHistory();
+    showToast(`Applied ${delta > 0 ? "+" + delta : delta} pts to ${player}`);
+  }
+
+  function deleteEntry(type, id) {
+    if (type === "match") {
+      state.matches = state.matches.filter(m => m.id !== id);
+    } else {
+      state.adjustments = state.adjustments.filter(a => a.id !== id);
+    }
+    saveState();
+    renderLeaderboard();
+    renderHistory();
+    showToast("Entry removed and standings recalculated.");
+  }
+
+  function computeStandings() {
+    const filterVal = document.getElementById("lbFilterSelect").value;
+    const players = {};
+
+    const ensure = (name) => {
+      const key = name.toLowerCase();
+      if (!players[key]) {
+        players[key] = {
+          name,
+          points: 0,
+          setsW: 0,
+          setsL: 0,
+          roundsW: 0,
+          roundsL: 0,
+          dinoCounts: {}
+        };
+      }
+      return players[key];
+    };
+
+    const chronologicalMatches = [...state.matches].reverse();
+    chronologicalMatches.forEach(m => {
+      if (lbMode === "class" && `${m.division} — ${m.weightClass}` !== filterVal) return;
+
+      if (lbMode !== "dino" || m.winnerDino === filterVal) {
+        const w = ensure(m.winner);
+        w.points = Math.max(0, w.points + m.winDelta);
+        if (!m.tie) w.setsW += 1;
+        w.roundsW += m.winRounds;
+        w.roundsL += m.lossRounds;
+        w.dinoCounts[m.winnerDino] = (w.dinoCounts[m.winnerDino] || 0) + 1;
+      }
+
+      if (lbMode !== "dino" || m.loserDino === filterVal) {
+        const l = ensure(m.loser);
+        l.points = Math.max(0, l.points + m.lossDelta);
+        if (!m.tie) l.setsL += 1;
+        l.roundsW += m.lossRounds;
+        l.roundsL += m.winRounds;
+        l.dinoCounts[m.loserDino] = (l.dinoCounts[m.loserDino] || 0) + 1;
+      }
+    });
+
+    if (lbMode === "overall") {
+      [...state.adjustments].reverse().forEach(a => {
+        const p = ensure(a.player);
+        p.points = Math.max(0, p.points + a.delta);
+      });
+    }
+
+    return Object.values(players).sort((a, b) => b.points - a.points || b.setsW - a.setsW);
+  }
+
+  function setLbMode(mode) {
+    lbMode = mode;
+    document.querySelectorAll(".sub-tab").forEach(t => t.classList.toggle("active", t.dataset.lb === mode));
+    const wrap = document.getElementById("lbFilterWrap");
+    const sel = document.getElementById("lbFilterSelect");
+
+    if (mode === "overall") {
+      wrap.style.display = "none";
+    } else if (mode === "class") {
+      wrap.style.display = "block";
+      sel.innerHTML = WEIGHT_CLASSES.map(c => {
+        const label = `${c.division} — ${c.name}`;
+        return `<option value="${label}">${label}</option>`;
+      }).join("");
+    } else if (mode === "dino") {
+      wrap.style.display = "block";
+      const allDinos = [...new Set(WEIGHT_CLASSES.flatMap(c => c.dinos))].sort();
+      sel.innerHTML = allDinos.map(d => `<option value="${d}">${d}</option>`).join("");
+    }
+    renderLeaderboard();
+  }
+
+  function renderLeaderboard() {
+    const list = computeStandings();
+    const tbody = document.getElementById("leaderboardBody");
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:1.5rem;">No matches recorded for this view yet. Log a 10-round set above to populate the leaderboard.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map((p, idx) => {
+      const rank = getRank(p.points);
+      const pct = rank.max === Infinity ? 100 : Math.min(100, ((p.points - rank.min) / 100) * 100);
+      const topDino = Object.entries(p.dinoCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+
+      return `
+        <tr>
+          <td><strong>#${idx + 1}</strong></td>
+          <td><strong>${p.name}</strong></td>
+          <td>
+            <span class="rank-badge" style="color:${rank.color}; border-color:${rank.color}55; background:${rank.color}18;">${rank.name}</span>
+            <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:${rank.color};"></div></div>
+          </td>
+          <td><strong>${p.points}</strong> pts</td>
+          <td>${p.setsW}W – ${p.setsL}L</td>
+          <td>${p.roundsW}W – ${p.roundsL}L</td>
+          <td>${topDino}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function renderHistory() {
+    const tbody = document.getElementById("historyBody");
+    const rows = [];
+
+    state.matches.forEach(m => {
+      rows.push(`
+        <tr>
+          <td>${m.date}</td>
+          <td>${m.division} &bull; ${m.weightClass}</td>
+          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser} (${m.loserDino})</td>
+          <td>${m.winRounds} – ${m.lossRounds}</td>
+          <td><span class="pts-pos">+${m.winDelta}</span> / <span class="${m.lossDelta >= 0 ? "pts-pos" : "pts-neg"}">${m.lossDelta >= 0 ? "+" + m.lossDelta : m.lossDelta}</span></td>
+          <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('match', '${m.id}')">Undo</button></td>
+        </tr>
+      `);
+    });
+
+    state.adjustments.forEach(a => {
+      rows.push(`
+        <tr>
+          <td>${a.date}</td>
+          <td>Point Adjustment</td>
+          <td><strong>${a.player}</strong> — ${a.reason}</td>
+          <td>—</td>
+          <td><span class="${a.delta >= 0 ? "pts-pos" : "pts-neg"}">${a.delta >= 0 ? "+" + a.delta : a.delta} pts</span></td>
+          <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('adj', '${a.id}')">Undo</button></td>
+        </tr>
+      `);
+    });
+
+    tbody.innerHTML = rows.length ? rows.join("") : `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:1.25rem;">No match history yet.</td></tr>`;
+  }
+
+  // Calculator
+  function updateCalc() {
+    const a = Math.max(0, Math.min(10, parseInt(document.getElementById("calcA").value, 10) || 0));
+    const b = Math.max(0, Math.min(10, parseInt(document.getElementById("calcB").value, 10) || 0));
+    const out = document.getElementById("calcOutput");
+
+    let aBonus = 0, bBonus = 0, labelA = "Tie Set", labelB = "Tie Set";
+    if (a > b) { aBonus = 5; bBonus = -5; labelA = "Set Winner (+5 Bonus)"; labelB = "Set Loser (-5 Penalty)"; }
+    else if (b > a) { aBonus = -5; bBonus = 5; labelA = "Set Loser (-5 Penalty)"; labelB = "Set Winner (+5 Bonus)"; }
+
+    const totalA = a + aBonus;
+    const totalB = b + bBonus;
+
+    out.innerHTML = `
+      <div class="calc-box">
+        <div style="color:var(--muted); font-size:0.8rem; font-weight:700; text-transform:uppercase;">Fighter A (${labelA})</div>
+        <div style="font-size:1.6rem; font-weight:800; margin:0.35rem 0;" class="${totalA >= 0 ? "pts-pos" : "pts-neg"}">${totalA >= 0 ? "+" + totalA : totalA} pts</div>
+        <div style="font-size:0.84rem; color:var(--muted);">${a} round pts ${aBonus >= 0 ? "+ " + aBonus : "- " + Math.abs(aBonus)} set modifier</div>
+      </div>
+      <div class="calc-box">
+        <div style="color:var(--muted); font-size:0.8rem; font-weight:700; text-transform:uppercase;">Fighter B (${labelB})</div>
+        <div style="font-size:1.6rem; font-weight:800; margin:0.35rem 0;" class="${totalB >= 0 ? "pts-pos" : "pts-neg"}">${totalB >= 0 ? "+" + totalB : totalB} pts</div>
+        <div style="font-size:0.84rem; color:var(--muted);">${b} round pts ${bBonus >= 0 ? "+ " + bBonus : "- " + Math.abs(bBonus)} set modifier</div>
+      </div>
+    `;
+  }
+
+  // Ranks Grid
+  function renderRanks() {
+    document.getElementById("ranksGrid").innerHTML = RANKS.map(r => `
+      <div class="rank-card" style="border-top: 3px solid ${r.color};">
+        <div style="font-weight:800; font-size:1.05rem; color:${r.color};">${r.name}</div>
+        <div style="color:var(--muted); font-size:0.85rem; margin-top:0.2rem;">
+          ${r.max === Infinity ? `${r.min}+ Points (Apex Rogue Tier)` : `${r.min} – ${r.max} Points`}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // Discord Exports & JSON Backup
+  function copyDiscordRules() {
+    let md = `# 🦖 ROGUE CHAMPIONSHIP FIGHTS — WEIGHT CLASSES & RULES\n\n`;
+    md += `**Scoring (10-Round Sets):** \`+1 pt\` per round won | \`+5 pts\` set win bonus | \`-5 pts\` set loss penalty\n`;
+    md += `**Ranks (100-pt brackets):** Copper (0) → Bronze (100) → Silver (200) → Gold (300) → Platinum (400) → Diamond (500) → Master (600) → Grandmaster (700) → Champion (800) → Zenith (900+)\n\n`;
+
+    ["Land", "Air", "Aquatic"].forEach(div => {
+      const title = div === "Land" ? "🌿 LAND DINOS" : div === "Air" ? "🦅 AIR PVP" : "🌊 AQUATIC FIGHT CLUB";
+      md += `## ${title}\n`;
+      WEIGHT_CLASSES.filter(c => c.division === div).forEach(c => {
+        md += `* **${c.name}:** ${c.dinos.join(", ")}\n`;
+      });
+      md += `\n`;
+    });
+
+    navigator.clipboard.writeText(md).then(() => showToast("Copied Discord Rules & Classes to clipboard!"));
+  }
+
+  function copyDiscordLeaderboard() {
+    const list = computeStandings();
+    let md = `# 🏆 ROGUE CHAMPIONSHIP LEADERBOARD\n\n`;
+    if (!list.length) {
+      md += `_No sets logged yet._\n`;
+    } else {
+      list.slice(0, 20).forEach((p, i) => {
+        const r = getRank(p.points);
+        md += `**#${i + 1} ${p.name}** — \`${p.points} pts\` [${r.name}] (${p.setsW}W–${p.setsL}L)\n`;
+      });
+    }
+    navigator.clipboard.writeText(md).then(() => showToast("Copied Discord Leaderboard to clipboard!"));
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `rogue-championship-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Exported JSON backup!");
+  }
+
+  function importJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (Array.isArray(parsed.matches)) {
+          state = { matches: parsed.matches, adjustments: parsed.adjustments || [] };
+          saveState();
+          renderLeaderboard();
+          renderHistory();
+          showToast("Leaderboard backup restored!");
+        } else {
+          showToast("Invalid JSON backup file.");
+        }
+      } catch (err) {
+        showToast("Could not read JSON file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // Initialize
+  renderClasses();
+  initTrackerSelectors();
+  renderLeaderboard();
+  renderHistory();
+  updateCalc();
+  renderRanks();
+</script>
+</body>
+</html>
