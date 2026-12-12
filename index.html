@@ -2144,7 +2144,69 @@
   if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
   if (typeof renderLeaderboard === "function") renderLeaderboard();
 })();
+(function initAirRankingsStyled() {
+  const airRanks = [
+    { name: "Bronze Breeze", points: "0 – 99 Points", color: "#cd7f32" },
+    { name: "Silver Sky", points: "100 – 199 Points", color: "#cbd5e1" },
+    { name: "Jetstream", points: "200 – 299 Points", color: "#38bdf8" },
+    { name: "Winged Apex", points: "300 – 399 Points", color: "#a855f7" },
+    { name: "BirdOfPrey", points: "400 – 599 Points", color: "#f97316" },
+    { name: "Wyvern", points: "600+ Points", color: "#facc15" }
+  ];
 
+  window.AIR_RANKS = airRanks.map((r) => r.name);
+  window.AIR_RANK_TIERS = airRanks;
+
+  const mountTarget =
+    document.getElementById("airRankingsSection") ||
+    document.getElementById("rankLadder") ||
+    document.querySelector("main") ||
+    document.body;
+
+  if (mountTarget) {
+    let section = document.getElementById("airRankingsSection");
+    if (!section) {
+      section = document.createElement("section");
+      section.id = "airRankingsSection";
+      mountTarget.appendChild(section);
+    }
+
+    section.style.position = "relative";
+    section.style.overflow = "hidden";
+    section.style.marginTop = "24px";
+    section.style.padding = "20px";
+    section.style.borderRadius = "14px";
+    section.style.background = "rgba(15, 23, 42, 0.88)";
+    section.style.border = "1px solid rgba(148, 163, 184, 0.2)";
+
+    section.innerHTML = `
+      <svg aria-hidden="true" viewBox="0 0 240 160" style="position:absolute;right:-16px;bottom:-12px;width:210px;height:140px;opacity:0.08;pointer-events:none;fill:#e2e8f0;">
+        <path d="M225 22C175 24 125 46 82 82C54 105 32 128 15 145C46 138 78 131 112 126C100 116 92 104 90 92C112 103 136 110 162 112C146 98 136 82 132 66C156 80 182 88 210 88C194 70 184 52 180 34C196 42 212 45 228 43C222 35 221 28 225 22Z"/>
+      </svg>
+      <div style="position:relative;z-index:1;">
+        <h2 style="margin:0 0 12px 0;font-size:1.25rem;font-weight:800;color:#f8fafc;">Air Rankings</h2>
+        <ol style="margin:0;padding-left:20px;display:grid;gap:8px;">
+          ${airRanks
+            .map(
+              (tier) => `
+            <li style="color:${tier.color};font-weight:700;">
+              <span>${tier.name}</span>
+              <span style="color:#cbd5e1;font-weight:500;"> — ${tier.points}</span>
+            </li>
+          `
+            )
+            .join("")}
+        </ol>
+      </div>
+    `;
+  }
+
+  if (typeof renderClasses === "function") renderClasses();
+  if (typeof initTrackerSelectors === "function") initTrackerSelectors();
+  if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
+  if (typeof renderLeaderboard === "function") renderLeaderboard();
+})();
+  
   renderRoster();
   renderLeaderboard();
   renderHistory();
