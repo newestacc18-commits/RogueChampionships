@@ -2023,6 +2023,54 @@
     };
     window.renderRoster = renderRoster;
   })();
+  (function addAquaticMegalaniaConcClass() {
+    if (typeof WEIGHT_CLASSES === "undefined" || !Array.isArray(WEIGHT_CLASSES)) return;
+
+    const newClassName = "AmphibiousWeight";
+    const newDinos = ["Megalania", "Concavenator"];
+
+    const existingIdx = WEIGHT_CLASSES.findIndex(wc =>
+      (wc.division || "").toLowerCase().includes("aquatic") &&
+      (wc.name || wc.className || wc.weightClass || "").toLowerCase() === newClassName.toLowerCase()
+    );
+
+    const newEntry = {
+      division: "Aquatic Fight Club",
+      name: newClassName,
+      dinos: [...newDinos]
+    };
+
+    if (existingIdx >= 0) {
+      WEIGHT_CLASSES[existingIdx] = { ...WEIGHT_CLASSES[existingIdx], ...newEntry };
+    } else {
+      const hybridIdx = WEIGHT_CLASSES.findIndex(wc =>
+        (wc.division || "").toLowerCase().includes("aquatic") &&
+        (wc.name || wc.className || wc.weightClass || "").toLowerCase().includes("hybrid")
+      );
+      if (hybridIdx >= 0) {
+        WEIGHT_CLASSES.splice(hybridIdx, 0, newEntry);
+      } else {
+        WEIGHT_CLASSES.push(newEntry);
+      }
+    }
+
+    // Include Megalania and Concavenator in Aquatic HybridWeight too
+    WEIGHT_CLASSES.forEach(wc => {
+      const isAquatic = (wc.division || "").toLowerCase().includes("aquatic");
+      const isHybrid = (wc.name || wc.className || wc.weightClass || "").toLowerCase().includes("hybrid");
+      if (isAquatic && isHybrid && Array.isArray(wc.dinos)) {
+        newDinos.forEach(dino => {
+          if (!wc.dinos.includes(dino)) wc.dinos.push(dino);
+        });
+      }
+    });
+
+    if (typeof renderClasses === "function") renderClasses();
+    if (typeof initTrackerSelectors === "function") initTrackerSelectors();
+    if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
+    if (typeof renderAllDinoLeaderboards === "function") renderAllDinoLeaderboards();
+    if (typeof renderLeaderboard === "function") renderLeaderboard();
+  })();
 
   renderRoster();
   renderLeaderboard();
