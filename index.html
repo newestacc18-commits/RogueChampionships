@@ -1948,6 +1948,60 @@
 
     if (typeof syncFighterFilterOptions === "function") syncFighterFilterOptions();
   };
+  (function enableAlderonIdWinLoss() {
+    if (typeof renderRoster !== "function" && typeof renderLeaderboard !== "function") return;
+
+    const originalGetRecord = typeof getFighterRecord === "function" ? getFighterRecord : null;
+    window.getFighterRecord = function(fighterOrName) {
+      const targetName = (typeof fighterOrName === "string"
+        ? fighterOrName
+        : fighterOrName?.name || ""
+      ).trim().toLowerCase();
+
+      const fighters = (typeof state !== "undefined" && Array.isArray(state.fighters)) ? state.fighters : [];
+      const matches = (typeof state !== "undefined" && Array.isArray(state.matches)) ? state.matches : [];
+
+      const matchedFighter = fighters.find(f =>
+        (f.name || "").trim().toLowerCase() === targetName ||
+        (f.alderonId || "").trim().toLowerCase() === targetName
+      );
+
+      const alderonId = (typeof fighterOrName === "object" && fighterOrName?.alderonId
+        ? fighterOrName.alderonId
+        : matchedFighter?.alderonId || ""
+      ).trim().toLowerCase();
+
+      const aliases = new Set([targetName]);
+      if (alderonId) {
+        fighters.forEach(f => {
+          if ((f.alderonId || "").trim().toLowerCase() === alderonId && f.name) {
+            aliases.add(f.name.trim().toLowerCase());
+          }
+        });
+      }
+
+      let wins = 0;
+      let losses = 0;
+      for (const m of matches) {
+        if (!m || m.tie) continue;
+        const wId = (m.winnerAlderonId || m.winnerId || "").trim().toLowerCase();
+        const lId = (m.loserAlderonId || m.loserId || "").trim().toLowerCase();
+        const wName = (m.winner || "").trim().toLowerCase();
+        const lName = (m.loser || "").trim().toLowerCase();
+
+        const isWin = (alderonId && wId && wId === alderonId) || (!wId && aliases.has(wName));
+        const isLoss = (alderonId && lId && lId === alderonId) || (!lId && aliases.has(lName));
+
+        if (isWin) wins += 1;
+        if (isLoss) losses += 1;
+      }
+
+      if (originalGetRecord && !alderonId && aliases.size === 1) {
+        return originalGetRecord(fighterOrName);
+      }
+      return { wins, losses };
+    };
+  })();
 
   renderRoster();
   renderLeaderboard();
