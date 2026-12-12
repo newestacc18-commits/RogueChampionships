@@ -1,5 +1,22 @@
 {
-  "matches": [],
+  "matches": [
+    {
+      "id": "bot-1797068226178",
+      "date": "2026-12-12",
+      "division": "Aquatic Fight Club",
+      "weightClass": "Heavyweight",
+      "gameMode": "10-round-set",
+      "winner": "\ud835\udfd7\u1d00\u1d0d",
+      "winnerDino": "Deinocheirus",
+      "loser": "an unnamed opponent",
+      "loserDino": "",
+      "winRounds": 10,
+      "lossRounds": 0,
+      "winDelta": 15,
+      "lossDelta": -5,
+      "tie": false
+    }
+  ],
   "adjustments": [],
   "fighters": [
     {
@@ -10,6 +27,16 @@
     {
       "name": "Cowgirlfrimthahood",
       "alderonId": "449-618-148",
+      "note": ""
+    },
+    {
+      "name": "\ud835\udfd7\u1d00\u1d0d",
+      "alderonId": "",
+      "note": ""
+    },
+    {
+      "name": "an unnamed opponent",
+      "alderonId": "",
       "note": ""
     }
   ]
