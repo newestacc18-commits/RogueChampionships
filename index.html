@@ -1221,7 +1221,203 @@
     renderRoster();
   };
 
+  (function upgradeRosterAndHistorySearch() {
+    const rosterTable = document.getElementById("rosterBody")?.closest("table");
+    if (rosterTable && !document.getElementById("rosterRoundsHeader")) {
+      const headRow = rosterTable.querySelector("thead tr");
+      if (headRow && headRow.children.length >= 5) {
+        const th = document.createElement("th");
+        th.id = "rosterRoundsHeader";
+        th.textContent = "Rounds W–L";
+        headRow.insertBefore(th, headRow.children[4]);
+      }
+      const emptyCell = document.querySelector("#rosterBody td[colspan]");
+      if (emptyCell) emptyCell.colSpan = 6;
+    }
+
+    const historyBody = document.getElementById("historyBody");
+    const historyTable = historyBody?.closest("table");
+    const historyWrap = historyTable?.parentElement;
+    if (historyWrap && !document.getElementById("historyFilterBar")) {
+      const bar = document.createElement("div");
+      bar.id = "historyFilterBar";
+      bar.className = "form-grid";
+      bar.style.marginTop = "0.85rem";
+      bar.style.marginBottom = "0.85rem";
+      bar.innerHTML = `
+        <div class="field">
+          <label>Filter by Fighter</label>
+          <select id="histFighterSelect" onchange="renderHistory()">
+            <option value="">All Fighters</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Search Player vs. Player / Dino / Class</label>
+          <input type="text" id="histSearchInput" oninput="renderHistory()" placeholder="e.g. Alex vs Sam, rex, Feather Weight" />
+        </div>
+        <div class="field" style="display:flex; align-items:flex-end;">
+          <button type="button" style="width:100%;" onclick="clearHistoryFilters()">Reset Filters</button>
+        </div>
+      `;
+      historyWrap.parentElement.insertBefore(bar, historyWrap);
+    }
+  })();
+
+  function clearHistoryFilters() {
+    const fSel = document.getElementById("histFighterSelect");
+    const sInp = document.getElementById("histSearchInput");
+    if (fSel) fSel.value = "";
+    if (sInp) sInp.value = "";
+    renderHistory();
+  }
+
+  function filterHistoryForFighter(name) {
+    const fSel = document.getElementById("histFighterSelect");
+    if (fSel) {
+      fSel.value = name;
+      renderHistory();
+      fSel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  function syncFighterFilterOptions() {
+    const sel = document.getElementById("histFighterSelect");
+    if (!sel) return;
+    const prev = sel.value;
+
+    const names = new Set();
+    (state.fighters || []).forEach(f => f.name && names.add(f.name));
+    (state.matches || []).forEach(m => {
+      if (m.winner) names.add(m.winner);
+      if (m.loser) names.add(m.loser);
+    });
+    (state.adjustments || []).forEach(a => {
+      if (a.player) names.add(a.player);
+    });
+
+    const sorted = [...names].sort((a, b) => a.localeCompare(b));
+    sel.innerHTML = `<option value="">All Fighters</option>` +
+      sorted.map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
+
+    if ([...sorted].some(n => n.toLowerCase() === prev.toLowerCase())) {
+      sel.value = prev;
+    }
+  }
+
+  renderRoster = function() {
+    const tbody = document.getElementById("rosterBody");
+    if (!tbody) return;
+
+    const standings = computeStandings();
+    const statsMap = Object.fromEntries(standings.map(p => [p.name.toLowerCase(), p]));
+
+    if (!state.fighters.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:1rem;">No Alderon IDs registered yet. Add a fighter above.</td></tr>`;
+      syncFighterFilterOptions();
+      return;
+    }
+
+    tbody.innerHTML = state.fighters.map(f => {
+      const st = statsMap[f.name.toLowerCase()];
+      const setWl = st ? `${st.setsW}W – ${st.setsL}L` : "0W – 0L";
+      const roundWl = st ? `${st.roundsW}W – ${st.roundsL}L` : "0W – 0L";
+      const safeName = f.name.replace(/'/g, "\\'");
+      return `
+        <tr>
+          <td><a href="javascript:void(0)" onclick="filterHistoryForFighter('${safeName}')" style="color:inherit; text-decoration:underline;"><strong>${f.name}</strong></a></td>
+          <td><code>${f.alderonId}</code></td>
+          <td>${f.note || "—"}</td>
+          <td>${setWl}</td>
+          <td>${roundWl}</td>
+          <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteFighter('${safeName}')">Remove</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    syncFighterFilterOptions();
+  };
+
+  renderHistory = function() {
+    syncFighterFilterOptions();
+    const tbody = document.getElementById("historyBody");
+    if (!tbody) return;
+
+    const selectedFighter = (document.getElementById("histFighterSelect")?.value || "").trim().toLowerCase();
+    const rawQuery = (document.getElementById("histSearchInput")?.value || "").trim().toLowerCase();
+    const aliasDino = (typeof ALIASES !== "undefined" && ALIASES[rawQuery]) ? ALIASES[rawQuery].toLowerCase() : null;
+
+    const vsParts = rawQuery.split(/\s+vs\.?\s+/i).map(s => s.trim()).filter(Boolean);
+    const hasVsPair = vsParts.length === 2;
+
+    const matchesQuery = (searchableText, winnerName, loserName) => {
+      if (!rawQuery) return true;
+      if (hasVsPair) {
+        const [p1, p2] = vsParts;
+        const w = (winnerName || "").toLowerCase();
+        const l = (loserName || "").toLowerCase();
+        const direct = w.includes(p1) && l.includes(p2);
+        const reverse = w.includes(p2) && l.includes(p1);
+        return direct || reverse;
+      }
+      return searchableText.includes(rawQuery) || (aliasDino && searchableText.includes(aliasDino));
+    };
+
+    const rows = [];
+
+    state.matches.forEach(m => {
+      const wLower = (m.winner || "").toLowerCase();
+      const lLower = (m.loser || "").toLowerCase();
+      if (selectedFighter && wLower !== selectedFighter && lLower !== selectedFighter) return;
+
+      const haystack = [
+        m.date, m.division, m.weightClass,
+        m.winner, m.winnerDino, m.loser, m.loserDino,
+        `${m.winner} vs ${m.loser}`, `${m.loser} vs ${m.winner}`
+      ].filter(Boolean).join(" ").toLowerCase();
+
+      if (!matchesQuery(haystack, m.winner, m.loser)) return;
+
+      rows.push(`
+        <tr>
+          <td>${m.date}</td>
+          <td>${m.division} &bull; ${m.weightClass}</td>
+          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser} (${m.loserDino})</td>
+          <td>${m.winRounds} – ${m.lossRounds}</td>
+          <td><span class="pts-pos">+${m.winDelta}</span> / <span class="${m.lossDelta >= 0 ? "pts-pos" : "pts-neg"}">${m.lossDelta >= 0 ? "+" + m.lossDelta : m.lossDelta}</span></td>
+          <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('match', '${m.id}')">Undo</button></td>
+        </tr>
+      `);
+    });
+
+    if (!hasVsPair) {
+      state.adjustments.forEach(a => {
+        const pLower = (a.player || "").toLowerCase();
+        if (selectedFighter && pLower !== selectedFighter) return;
+
+        const haystack = [a.date, "Point Adjustment", a.player, a.reason].filter(Boolean).join(" ").toLowerCase();
+        if (!matchesQuery(haystack, a.player, "")) return;
+
+        rows.push(`
+          <tr>
+            <td>${a.date}</td>
+            <td>Point Adjustment</td>
+            <td><strong>${a.player}</strong> — ${a.reason}</td>
+            <td>—</td>
+            <td><span class="${a.delta >= 0 ? "pts-pos" : "pts-neg"}">${a.delta >= 0 ? "+" + a.delta : a.delta} pts</span></td>
+            <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('adj', '${a.id}')">Undo</button></td>
+          </tr>
+        `);
+      });
+    }
+
+    tbody.innerHTML = rows.length
+      ? rows.join("")
+      : `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:1.25rem;">No matching history entries found.</td></tr>`;
+  };
+
   renderRoster();
+  renderHistory();
+    renderRoster();
   // Initialize
   renderClasses();
   initTrackerSelectors();
