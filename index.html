@@ -2095,6 +2095,55 @@
   if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
   if (typeof renderLeaderboard === "function") renderLeaderboard();
 })();
+(function initAirRankingsWithPoints() {
+  const airRanks = [
+    { name: "Bronze Breeze", points: "0 – 99 Points" },
+    { name: "Silver Sky", points: "100 – 199 Points" },
+    { name: "Jetstream", points: "200 – 299 Points" },
+    { name: "Winged Apex", points: "300 – 399 Points" },
+    { name: "BirdOfPrey", points: "400 – 599 Points" },
+    { name: "Wyvern", points: "600+ Points" }
+  ];
+
+  window.AIR_RANKS = airRanks.map((r) => r.name);
+  window.AIR_RANK_TIERS = airRanks;
+
+  const mountTarget =
+    document.getElementById("airRankingsSection") ||
+    document.getElementById("rankLadder") ||
+    document.querySelector("main") ||
+    document.body;
+
+  if (mountTarget) {
+    let section = document.getElementById("airRankingsSection");
+    if (!section) {
+      section = document.createElement("section");
+      section.id = "airRankingsSection";
+      section.style.marginTop = "24px";
+      mountTarget.appendChild(section);
+    }
+
+    section.innerHTML = "";
+
+    const heading = document.createElement("h2");
+    heading.textContent = "Air Rankings";
+    section.appendChild(heading);
+
+    const list = document.createElement("ol");
+    airRanks.forEach((tier) => {
+      const item = document.createElement("li");
+      item.textContent = `${tier.name} — ${tier.points}`;
+      list.appendChild(item);
+    });
+
+    section.appendChild(list);
+  }
+
+  if (typeof renderClasses === "function") renderClasses();
+  if (typeof initTrackerSelectors === "function") initTrackerSelectors();
+  if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
+  if (typeof renderLeaderboard === "function") renderLeaderboard();
+})();
 
   renderRoster();
   renderLeaderboard();
