@@ -1101,6 +1101,127 @@
     reader.readAsText(file);
   }
 
+  state.fighters = Array.isArray(state.fighters) ? state.fighters : [];
+
+  const _origSaveState = saveState;
+  saveState = function() {
+    state.fighters = Array.isArray(state.fighters) ? state.fighters : [];
+    _origSaveState();
+  };
+
+  (function injectRosterPanel() {
+    const tracker = document.getElementById("tab-tracker");
+    if (!tracker || document.getElementById("rosterBody")) return;
+    const panel = document.createElement("div");
+    panel.className = "panel";
+    panel.innerHTML = `
+      <h2>Register Fighter &amp; Alderon ID</h2>
+      <p class="sub">Save fighter profiles with their Alderon ID so match records, wins/losses, and IDs stay tied to each competitor.</p>
+      <div class="form-grid">
+        <div class="field">
+          <label>Fighter Name</label>
+          <input type="text" id="regFighterName" placeholder="Fighter username" />
+        </div>
+        <div class="field">
+          <label>Alderon ID</label>
+          <input type="text" id="regAlderonId" placeholder="e.g. 123-456-789" />
+        </div>
+        <div class="field">
+          <label>Preferred Division / Note</label>
+          <input type="text" id="regFighterNote" placeholder="e.g. Land / Titan or Aquatic" />
+        </div>
+        <div class="field">
+          <button class="primary" style="width:100%" onclick="registerFighter()">Save Fighter</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto; margin-top:1.15rem;">
+        <table>
+          <thead>
+            <tr>
+              <th>Fighter</th>
+              <th>Alderon ID</th>
+              <th>Note</th>
+              <th>W–L</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="rosterBody"></tbody>
+        </table>
+      </div>
+    `;
+    tracker.insertBefore(panel, tracker.firstChild);
+  })();
+
+  function registerFighter() {
+    const name = document.getElementById("regFighterName").value.trim();
+    const alderonId = document.getElementById("regAlderonId").value.trim();
+    const note = document.getElementById("regFighterNote").value.trim();
+
+    if (!name || !alderonId) {
+      showToast("Enter both a Fighter Name and Alderon ID.");
+      return;
+    }
+
+    const idx = state.fighters.findIndex(f => f.name.toLowerCase() === name.toLowerCase());
+    const entry = { name, alderonId, note };
+
+    if (idx >= 0) {
+      state.fighters[idx] = entry;
+      showToast(`Updated Alderon ID for ${name}`);
+    } else {
+      state.fighters.push(entry);
+      showToast(`Registered ${name} (${alderonId})`);
+    }
+
+    saveState();
+    document.getElementById("regFighterName").value = "";
+    document.getElementById("regAlderonId").value = "";
+    document.getElementById("regFighterNote").value = "";
+    renderRoster();
+    renderLeaderboard();
+  }
+
+  function deleteFighter(name) {
+    state.fighters = state.fighters.filter(f => f.name.toLowerCase() !== name.toLowerCase());
+    saveState();
+    renderRoster();
+    showToast(`Removed ${name} from registered roster.`);
+  }
+
+  function renderRoster() {
+    const tbody = document.getElementById("rosterBody");
+    if (!tbody) return;
+
+    const standings = computeStandings();
+    const statsMap = Object.fromEntries(standings.map(p => [p.name.toLowerCase(), p]));
+
+    if (!state.fighters.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:1rem;">No Alderon IDs registered yet. Add a fighter above.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = state.fighters.map(f => {
+      const st = statsMap[f.name.toLowerCase()];
+      const wl = st ? `${st.setsW}W – ${st.setsL}L` : "0W – 0L";
+      return `
+        <tr>
+          <td><strong>${f.name}</strong></td>
+          <td><code>${f.alderonId}</code></td>
+          <td>${f.note || "—"}</td>
+          <td>${wl}</td>
+          <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteFighter('${f.name.replace(/'/g, "\\'")}')">Remove</button></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  const _origRenderLeaderboard = renderLeaderboard;
+  renderLeaderboard = function() {
+    _origRenderLeaderboard();
+    renderRoster();
+  };
+
+  renderRoster();
   // Initialize
   renderClasses();
   initTrackerSelectors();
