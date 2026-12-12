@@ -1892,6 +1892,64 @@
       console.log("Bot sync file not loaded yet:", err);
     }
   })();
+  (function addRankColumnToRoster() {
+    const rosterTable = document.getElementById("rosterBody")?.closest("table");
+    if (rosterTable && !document.getElementById("rosterRankHeader")) {
+      const headRow = rosterTable.querySelector("thead tr");
+      if (headRow) {
+        const th = document.createElement("th");
+        th.id = "rosterRankHeader";
+        th.textContent = "Rank";
+        const actionTh = headRow.querySelector("th:last-child");
+        if (actionTh) headRow.insertBefore(th, actionTh);
+        else headRow.appendChild(th);
+      }
+    }
+  })();
+
+  renderRoster = function() {
+    const tbody = document.getElementById("rosterBody");
+    if (!tbody) return;
+
+    const standings = typeof computeStandings === "function" ? computeStandings() : [];
+    const statsMap = Object.fromEntries(standings.map(p => [String(p.name || "").toLowerCase(), p]));
+    const hasRoundsCol = !!document.getElementById("rosterRoundsHeader");
+    const colCount = hasRoundsCol ? 7 : 6;
+
+    if (!Array.isArray(state.fighters) || !state.fighters.length) {
+      tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center; color:var(--muted); padding:1rem;">No Alderon IDs registered yet. Add a fighter above.</td></tr>`;
+      if (typeof syncFighterFilterOptions === "function") syncFighterFilterOptions();
+      return;
+    }
+
+    tbody.innerHTML = state.fighters.map(f => {
+      const st = statsMap[String(f.name || "").toLowerCase()];
+      const pts = st && typeof st.points === "number" ? st.points : 0;
+      const rankObj = typeof getRank === "function" ? getRank(pts) : { name: "Copper", color: "#ea580c" };
+      const setWl = st ? `${st.setsW}W – ${st.setsL}L` : "0W – 0L";
+      const roundWl = st ? `${st.roundsW}W – ${st.roundsL}L` : "0W – 0L";
+      const safeName = String(f.name || "").replace(/'/g, "\\'");
+      const nameCell = typeof filterHistoryForFighter === "function"
+        ? `<a href="javascript:void(0)" onclick="filterHistoryForFighter('${safeName}')" style="color:inherit; text-decoration:underline;"><strong>${f.name}</strong></a>`
+        : `<strong>${f.name}</strong>`;
+
+      return `
+        <tr>
+          <td>${nameCell}</td>
+          <td><code>${f.alderonId}</code></td>
+          <td>${f.note || "—"}</td>
+          <td>${setWl}</td>
+          ${hasRoundsCol ? `<td>${roundWl}</td>` : ""}
+          <td><span style="color:${rankObj.color}; font-weight:700;">${rankObj.name}</span> <span style="color:var(--muted); font-size:0.8rem;">(${pts} pts)</span></td>
+          <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteFighter('${safeName}')">Remove</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    if (typeof syncFighterFilterOptions === "function") syncFighterFilterOptions();
+  };
+
+  renderRoster();
   renderLeaderboard();
   renderHistory();
   renderRoster();
