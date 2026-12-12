@@ -1858,6 +1858,40 @@
     if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
     if (typeof renderLeaderboard === "function") renderLeaderboard();
   })();
+  (async function syncFromRankedRogueBot() {
+    try {
+      const res = await fetch(`./portal_data.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const remote = await res.json();
+      if (!remote || !Array.isArray(remote.fighters)) return;
+
+      const byId = (localArr, remoteArr) => {
+        const map = new Map();
+        [...(remoteArr || []), ...(localArr || [])].forEach(item => {
+          if (item && item.id) map.set(item.id, item);
+        });
+        return Array.from(map.values());
+      };
+
+      const fighterMap = new Map();
+      [...(state.fighters || []), ...(remote.fighters || [])].forEach(f => {
+        if (f && f.name) fighterMap.set(f.name.toLowerCase(), f);
+      });
+
+      state = {
+        matches: byId(state.matches, remote.matches),
+        adjustments: byId(state.adjustments, remote.adjustments),
+        fighters: Array.from(fighterMap.values())
+      };
+
+      saveState();
+      if (typeof renderLeaderboard === "function") renderLeaderboard();
+      if (typeof renderHistory === "function") renderHistory();
+      if (typeof renderRoster === "function") renderRoster();
+    } catch (err) {
+      console.log("Bot sync file not loaded yet:", err);
+    }
+  })();
   renderLeaderboard();
   renderHistory();
   renderRoster();
