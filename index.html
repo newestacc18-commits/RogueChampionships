@@ -2002,6 +2002,27 @@
       return { wins, losses };
     };
   })();
+  (function hookRosterToAlderonRecord() {
+    if (typeof renderRoster !== "function" || typeof window.getFighterRecord !== "function") return;
+    const origRenderRoster = renderRoster;
+    renderRoster = function(...args) {
+      const res = origRenderRoster.apply(this, args);
+      const fighters = (typeof state !== "undefined" && Array.isArray(state.fighters)) ? state.fighters : [];
+      const tbody = document.querySelector("#rosterTableBody, #rosterBody, table tbody");
+      if (!tbody) return res;
+      Array.from(tbody.querySelectorAll("tr")).forEach((tr, idx) => {
+        const f = fighters[idx];
+        if (!f) return;
+        const rec = window.getFighterRecord(f);
+        if (rec && typeof rec.wins === "number" && typeof rec.losses === "number") {
+          const cells = tr.querySelectorAll("td");
+          if (cells[3]) cells[3].textContent = `${rec.wins}W – ${rec.losses}L`;
+        }
+      });
+      return res;
+    };
+    window.renderRoster = renderRoster;
+  })();
 
   renderRoster();
   renderLeaderboard();
