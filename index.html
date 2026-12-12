@@ -2052,6 +2052,49 @@
     if (typeof renderAllDinoLeaderboards === "function") renderAllDinoLeaderboards();
     if (typeof renderLeaderboard === "function") renderLeaderboard();
   })();
+(function initAirRankings() {
+  const airRanks = [
+    "Bronze Breeze",
+    "Silver Sky",
+    "Jetstream",
+    "Winged Apex",
+    "BirdOfPrey",
+    "Wyvern"
+  ];
+
+  window.AIR_RANKS = airRanks;
+
+  const mountTarget =
+    document.getElementById("airRankingsSection") ||
+    document.getElementById("rankLadder") ||
+    document.querySelector("main") ||
+    document.body;
+
+  if (mountTarget && !document.getElementById("airRankingsSection")) {
+    const section = document.createElement("section");
+    section.id = "airRankingsSection";
+    section.style.marginTop = "24px";
+
+    const heading = document.createElement("h2");
+    heading.textContent = "Air Rankings";
+
+    const list = document.createElement("ol");
+    airRanks.forEach((rankName) => {
+      const item = document.createElement("li");
+      item.textContent = rankName;
+      list.appendChild(item);
+    });
+
+    section.appendChild(heading);
+    section.appendChild(list);
+    mountTarget.appendChild(section);
+  }
+
+  if (typeof renderClasses === "function") renderClasses();
+  if (typeof initTrackerSelectors === "function") initTrackerSelectors();
+  if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
+  if (typeof renderLeaderboard === "function") renderLeaderboard();
+})();
 
   renderRoster();
   renderLeaderboard();
