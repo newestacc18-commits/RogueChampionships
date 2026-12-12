@@ -1828,6 +1828,36 @@
     if (typeof renderRanks === "function") renderRanks();
     if (typeof renderLeaderboard === "function") renderLeaderboard();
   })();
+  (function fixAquaticHybridWeight() {
+    if (typeof WEIGHT_CLASSES === "undefined" || !Array.isArray(WEIGHT_CLASSES)) return;
+
+    const allAquaticDinos = [
+      "Kaiwhekea",
+      "Eurhinosaurus",
+      "Suchomimus",
+      "Sarcosuchus",
+      "Tylosaurus",
+      "Spinosaurus",
+      "Deinocheirus",
+      "Leedsichthys"
+    ];
+
+    WEIGHT_CLASSES.forEach(wc => {
+      const divName = (wc.division || "").toLowerCase();
+      const clsName = (wc.name || wc.className || wc.weightClass || "").toLowerCase();
+      const isAquaticDiv = divName.includes("aquatic");
+      const isHybrid = clsName.includes("hybrid");
+
+      if ((isAquaticDiv && isHybrid) || (Array.isArray(wc.dinos) && wc.dinos.includes("Suchomimus") && wc.dinos.includes("Leedsichthys") && isHybrid)) {
+        wc.dinos = [...allAquaticDinos];
+      }
+    });
+
+    if (typeof renderClasses === "function") renderClasses();
+    if (typeof initTrackerSelectors === "function") initTrackerSelectors();
+    if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
+    if (typeof renderLeaderboard === "function") renderLeaderboard();
+  })();
   renderLeaderboard();
   renderHistory();
   renderRoster();
