@@ -405,10 +405,10 @@
     <div class="filter-bar">
       <input type="text" id="dinoSearch" placeholder="Search dinosaur or shorthand (e.g., Hatz, Sucho, Duck, Rex, Thal, Sarco)..." oninput="renderClasses()" />
       <div class="div-pills">
-        <button class="div-pill active" data-div="all" onclick="setDivFilter('all')">All (13)</button>
+        <button class="div-pill active" data-div="all" onclick="setDivFilter('all')">All (14)</button>
         <button class="div-pill" data-div="Land" onclick="setDivFilter('Land')">Land Dinos (7)</button>
         <button class="div-pill" data-div="Air" onclick="setDivFilter('Air')">Air PvP (2)</button>
-        <button class="div-pill" data-div="Aquatic" onclick="setDivFilter('Aquatic')">Aquatic Fight Club (4)</button>
+        <button class="div-pill" data-div="Aquatic" onclick="setDivFilter('Aquatic')">Aquatic Fight Club (5)</button>
       </div>
     </div>
     <div id="classesGrid" class="classes-grid"></div>
@@ -2023,45 +2023,26 @@
     };
     window.renderRoster = renderRoster;
   })();
-  (function addAquaticMegalaniaConcClass() {
+  (function addAmphibiousWeight() {
     if (typeof WEIGHT_CLASSES === "undefined" || !Array.isArray(WEIGHT_CLASSES)) return;
 
-    const newClassName = "AmphibiousWeight";
-    const newDinos = ["Megalania", "Concavenator"];
-
-    const existingIdx = WEIGHT_CLASSES.findIndex(wc =>
-      (wc.division || "").toLowerCase().includes("aquatic") &&
-      (wc.name || wc.className || wc.weightClass || "").toLowerCase() === newClassName.toLowerCase()
-    );
-
     const newEntry = {
-      division: "Aquatic Fight Club",
-      name: newClassName,
-      dinos: [...newDinos]
+      division: "Aquatic",
+      name: "AmphibiousWeight",
+      dinos: ["Megalania", "Concavenator"]
     };
-
+    const existingIdx = WEIGHT_CLASSES.findIndex(wc =>
+      wc.division === newEntry.division && wc.name === newEntry.name
+    );
     if (existingIdx >= 0) {
-      WEIGHT_CLASSES[existingIdx] = { ...WEIGHT_CLASSES[existingIdx], ...newEntry };
+      WEIGHT_CLASSES[existingIdx] = newEntry;
     } else {
-      const hybridIdx = WEIGHT_CLASSES.findIndex(wc =>
-        (wc.division || "").toLowerCase().includes("aquatic") &&
-        (wc.name || wc.className || wc.weightClass || "").toLowerCase().includes("hybrid")
-      );
-      if (hybridIdx >= 0) {
-        WEIGHT_CLASSES.splice(hybridIdx, 0, newEntry);
-      } else {
-        WEIGHT_CLASSES.push(newEntry);
-      }
+      WEIGHT_CLASSES.push(newEntry);
     }
 
-    // Include Megalania and Concavenator in Aquatic HybridWeight too
     WEIGHT_CLASSES.forEach(wc => {
-      const isAquatic = (wc.division || "").toLowerCase().includes("aquatic");
-      const isHybrid = (wc.name || wc.className || wc.weightClass || "").toLowerCase().includes("hybrid");
-      if (isAquatic && isHybrid && Array.isArray(wc.dinos)) {
-        newDinos.forEach(dino => {
-          if (!wc.dinos.includes(dino)) wc.dinos.push(dino);
-        });
+      if (wc.division === "Aquatic" && wc.name === "HybridWeight" && Array.isArray(wc.dinos)) {
+        wc.dinos = wc.dinos.filter(dino => dino !== "Megalania" && dino !== "Concavenator");
       }
     });
 
