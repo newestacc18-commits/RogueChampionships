@@ -567,6 +567,11 @@
       <p class="sub">Every 100 points advances a fighter to the next competitive tier. Zenith is reserved for fighters at 900+ points.</p>
       <div class="ranks-grid" id="ranksGrid"></div>
     </div>
+    <div class="panel">
+      <h2>Air Rankings</h2>
+      <p class="sub">Air-specific ranks, from entry tier to the highest tier.</p>
+      <div class="ranks-grid" id="airRanksGrid"></div>
+    </div>
   </div>
 </div>
 
@@ -2052,6 +2057,34 @@
     if (typeof renderAllDinoLeaderboards === "function") renderAllDinoLeaderboards();
     if (typeof renderLeaderboard === "function") renderLeaderboard();
   })();
+
+  window.AIR_RANKS = [
+    "Bronze Breeze",
+    "Silver Sky",
+    "Jetstream",
+    "Winged Apex",
+    "BirdOfPrey",
+    "Wyvern"
+  ];
+
+  function renderAirRanks() {
+    const grid = document.getElementById("airRanksGrid");
+    if (!grid) return;
+    grid.innerHTML = window.AIR_RANKS.map((rank, index) => `
+      <div class="rank-card">
+        <div style="font-weight:800; font-size:1.05rem;">${rank}</div>
+        <div style="color:var(--muted); font-size:0.85rem; margin-top:0.2rem;">Air Tier ${index + 1}</div>
+      </div>
+    `).join("");
+  }
+
+  renderAirRanks();
+  if (typeof renderClasses === "function") renderClasses();
+  if (typeof initTrackerSelectors === "function") initTrackerSelectors();
+  if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
+  if (typeof renderAllDinoLeaderboards === "function") renderAllDinoLeaderboards();
+  if (typeof renderRanks === "function") renderRanks();
+  if (typeof renderLeaderboard === "function") renderLeaderboard();
 
   renderRoster();
   renderLeaderboard();
