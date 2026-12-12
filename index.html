@@ -1415,7 +1415,403 @@
       : `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:1.25rem;">No matching history entries found.</td></tr>`;
   };
 
+  const CHAMPIONSHIP_MODES = [
+    { id: "10-round-set", label: "10-Round Set" },
+    { id: "bo3-sets", label: "Best of 3 Sets" },
+    { id: "bo5-sets", label: "Best of 5 Sets" },
+    { id: "hybrid-open", label: "Hybrid / Open Mode" }
+  ];
+
+  function copyAlderonId(idText) {
+    if (!idText) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(idText).then(() => showToast(`Copied Alderon ID: ${idText}`));
+    } else {
+      showToast(`Alderon ID: ${idText}`);
+    }
+  }
+
+  (function installAllPortalUpgrades() {
+    // 1. Add Game Mode dropdown to Match Logger
+    const logClassEl = document.getElementById("logClass");
+    const logFormGrid = logClassEl ? logClassEl.closest(".form-grid") : null;
+    if (logFormGrid && !document.getElementById("logGameMode")) {
+      const modeField = document.createElement("div");
+      modeField.className = "field";
+      modeField.innerHTML = `
+        <label>Game Mode</label>
+        <select id="logGameMode">
+          ${CHAMPIONSHIP_MODES.map(gm => `<option value="${gm.id}">${gm.label}</option>`).join("")}
+        </select>
+      `;
+      logFormGrid.insertBefore(modeField, logFormGrid.children[2] || null);
+    }
+
+    // 2. Add Game Mode filter to Leaderboard
+    const lbFilterWrap = document.getElementById("lbFilterWrap");
+    if (lbFilterWrap && lbFilterWrap.parentElement && !document.getElementById("lbGameModeFilter")) {
+      const modeFilter = document.createElement("div");
+      modeFilter.className = "field";
+      modeFilter.style.marginTop = "0.75rem";
+      modeFilter.innerHTML = `
+        <label>Filter Leaderboard by Game Mode</label>
+        <select id="lbGameModeFilter" onchange="renderLeaderboard()">
+          <option value="all">All Game Modes</option>
+          ${CHAMPIONSHIP_MODES.map(gm => `<option value="${gm.id}">${gm.label}</option>`).join("")}
+        </select>
+      `;
+      lbFilterWrap.parentElement.insertBefore(modeFilter, lbFilterWrap);
+    }
+
+    // 3. Add Matchup Summary Strip above History Table
+    const histFilterBar = document.getElementById("historyFilterBar");
+    if (histFilterBar && !document.getElementById("historySummaryStrip")) {
+      const strip = document.createElement("div");
+      strip.id = "historySummaryStrip";
+      strip.style.display = "none";
+      strip.style.marginBottom = "0.85rem";
+      strip.style.padding = "0.75rem 0.9rem";
+      strip.style.borderRadius = "8px";
+      strip.style.background = "rgba(255,255,255,0.03)";
+      strip.style.border = "1px solid rgba(255,255,255,0.08)";
+      histFilterBar.parentElement.insertBefore(strip, histFilterBar.nextSibling);
+    }
+
+    // 4. Add Dedicated Per-Dinosaur Leaderboards section below Main Leaderboard
+    const lbBody = document.getElementById("leaderboardBody");
+    const lbPanel = lbBody ? lbBody.closest(".panel") : null;
+    if (lbPanel && !document.getElementById("allDinoBoardsWrap")) {
+      const wrap = document.createElement("div");
+      wrap.id = "allDinoBoardsWrap";
+      wrap.style.marginTop = "1.5rem";
+      wrap.innerHTML = `
+        <h3 style="margin-bottom:0.35rem;">Per-Dinosaur Leaderboards</h3>
+        <p class="sub" style="margin-bottom:0.85rem;">Top fighters per dinosaur for the active game mode filter.</p>
+        <div id="allDinoBoardsGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:0.85rem;"></div>
+      `;
+      lbPanel.appendChild(wrap);
+    }
+  })();
+
+  // Tag newly logged matches with selected game mode
+  const _prevLogMatch = typeof logMatch === "function" ? logMatch : null;
+  if (_prevLogMatch) {
+    logMatch = function() {
+      const chosenMode = document.getElementById("logGameMode")?.value || "10-round-set";
+      const prevTopId = state.matches[0] ? state.matches[0].id : null;
+      _prevLogMatch();
+      if (state.matches[0] && state.matches[0].id !== prevTopId) {
+        state.matches[0].gameMode = chosenMode;
+        saveState();
+        renderHistory();
+        renderLeaderboard();
+      }
+    };
+  }
+
+  // Roster with Copy Alderon ID + Sets W-L + Rounds W-L + Click-to-Filter
+  renderRoster = function() {
+    const tbody = document.getElementById("rosterBody");
+    if (!tbody) return;
+
+    const standings = computeStandings();
+    const statsMap = Object.fromEntries(standings.map(p => [p.name.toLowerCase(), p]));
+    state.fighters = Array.isArray(state.fighters) ? state.fighters : [];
+
+    if (!state.fighters.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:1rem;">No Alderon IDs registered yet. Add a fighter above.</td></tr>`;
+      if (typeof syncFighterFilterOptions === "function") syncFighterFilterOptions();
+      return;
+    }
+
+    tbody.innerHTML = state.fighters.map(f => {
+      const st = statsMap[f.name.toLowerCase()];
+      const setWl = st ? `${st.setsW}W – ${st.setsL}L` : "0W – 0L";
+      const roundWl = st ? `${st.roundsW}W – ${st.roundsL}L` : "0W – 0L";
+      const safeName = (f.name || "").replace(/'/g, "\\'");
+      const safeId = (f.alderonId || "").replace(/'/g, "\\'");
+
+      return `
+        <tr>
+          <td><a href="javascript:void(0)" onclick="filterHistoryForFighter('${safeName}')" style="color:inherit; text-decoration:underline;"><strong>${f.name}</strong></a></td>
+          <td>
+            <code>${f.alderonId}</code>
+            <button type="button" style="margin-left:0.35rem; padding:0.15rem 0.45rem; font-size:0.72rem;" onclick="copyAlderonId('${safeId}')">Copy</button>
+          </td>
+          <td>${f.note || "—"}</td>
+          <td>${setWl}</td>
+          <td>${roundWl}</td>
+          <td><button type="button" style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteFighter('${safeName}')">Remove</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    if (typeof syncFighterFilterOptions === "function") syncFighterFilterOptions();
+  };
+
+  function getModeFilteredMatches() {
+    const modeFilter = document.getElementById("lbGameModeFilter")?.value || "all";
+    return (state.matches || []).filter(m => {
+      const mMode = m.gameMode || "10-round-set";
+      return modeFilter === "all" || mMode === modeFilter;
+    });
+  }
+
+  function computeDinoLeaderboardRows(dinoName) {
+    const matches = getModeFilteredMatches();
+    const map = {};
+    const ensure = (name) => {
+      const k = name.toLowerCase();
+      if (!map[k]) map[k] = { name, points: 0, setsW: 0, setsL: 0, roundsW: 0, roundsL: 0 };
+      return map[k];
+    };
+
+    [...matches].reverse().forEach(m => {
+      if (m.winnerDino === dinoName) {
+        const w = ensure(m.winner);
+        w.points = Math.max(0, w.points + m.winDelta);
+        if (!m.tie) w.setsW += 1;
+        w.roundsW += m.winRounds;
+        w.roundsL += m.lossRounds;
+      }
+      if (m.loserDino === dinoName) {
+        const l = ensure(m.loser);
+        l.points = Math.max(0, l.points + m.lossDelta);
+        if (!m.tie) l.setsL += 1;
+        l.roundsW += m.lossRounds;
+        l.roundsL += m.winRounds;
+      }
+    });
+
+    return Object.values(map).sort((a, b) => b.points - a.points || b.setsW - a.setsW);
+  }
+
+  function renderPerDinoBoards() {
+    const grid = document.getElementById("allDinoBoardsGrid");
+    if (!grid || typeof WEIGHT_CLASSES === "undefined") return;
+
+    const allDinos = [...new Set(WEIGHT_CLASSES.flatMap(c => c.dinos))];
+    grid.innerHTML = allDinos.map(dino => {
+      const topRows = computeDinoLeaderboardRows(dino).slice(0, 5);
+      const rowsHtml = topRows.length
+        ? topRows.map((p, idx) => {
+            const rk = getRank(p.points);
+            return `<div style="display:flex; justify-content:space-between; gap:0.5rem; padding:0.28rem 0; border-bottom:1px solid rgba(255,255,255,0.06); font-size:0.84rem;">
+              <span><strong>#${idx + 1}</strong> ${p.name} <span style="color:${rk.color}; font-size:0.76rem;">(${rk.name})</span></span>
+              <span><strong>${p.points}</strong> pts · ${p.setsW}W-${p.setsL}L</span>
+            </div>`;
+          }).join("")
+        : `<div style="color:var(--muted); font-size:0.82rem; padding:0.35rem 0;">No matches logged yet</div>`;
+
+      return `
+        <div class="panel" style="padding:0.85rem; margin:0;">
+          <div style="font-weight:800; font-size:0.94rem; margin-bottom:0.35rem;">${dino}</div>
+          ${rowsHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
+  // Main Leaderboard with Alderon ID + Note under Fighter Name + Per-Dino Boards
+  renderLeaderboard = function() {
+    const list = computeStandings();
+    const tbody = document.getElementById("leaderboardBody");
+    const fighterMap = Object.fromEntries(
+      (state.fighters || []).map(f => [f.name.toLowerCase(), f])
+    );
+
+    if (tbody) {
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:1.5rem;">No matches recorded for this view yet. Log a 10-round set above to populate the leaderboard.</td></tr>`;
+      } else {
+        tbody.innerHTML = list.map((p, idx) => {
+          const rank = getRank(p.points);
+          const pct = rank.max === Infinity ? 100 : Math.min(100, ((p.points - rank.min) / 100) * 100);
+          const topDino = Object.entries(p.dinoCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+          const prof = fighterMap[p.name.toLowerCase()];
+          const metaLine = prof
+            ? `<div style="font-size:0.76rem; color:var(--muted); margin-top:0.15rem;">ID: <code>${prof.alderonId}</code>${prof.note ? ` · ${prof.note}` : ""}</div>`
+            : "";
+
+          return `
+            <tr>
+              <td><strong>#${idx + 1}</strong></td>
+              <td><strong>${p.name}</strong>${metaLine}</td>
+              <td>
+                <span class="rank-badge" style="color:${rank.color}; border-color:${rank.color}55; background:${rank.color}18;">${rank.name}</span>
+                <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:${rank.color};"></div></div>
+              </td>
+              <td><strong>${p.points}</strong> pts</td>
+              <td>${p.setsW}W – ${p.setsL}L</td>
+              <td>${p.roundsW}W – ${p.roundsL}L</td>
+              <td>${topDino}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    renderPerDinoBoards();
+    renderRoster();
+  };
+
+  // Match History with Fighter Filter, "vs" / Dino / Class Search, and Summary Strip
+  renderHistory = function() {
+    if (typeof syncFighterFilterOptions === "function") syncFighterFilterOptions();
+    const tbody = document.getElementById("historyBody");
+    const strip = document.getElementById("historySummaryStrip");
+    if (!tbody) return;
+
+    const selectedFighter = (document.getElementById("histFighterSelect")?.value || "").trim().toLowerCase();
+    const rawQuery = (document.getElementById("histSearchInput")?.value || "").trim().toLowerCase();
+    const aliasDino = (typeof ALIASES !== "undefined" && ALIASES[rawQuery]) ? ALIASES[rawQuery].toLowerCase() : null;
+
+    const vsParts = rawQuery.split(/\s+vs\.?\s+/i).map(s => s.trim()).filter(Boolean);
+    const hasVsPair = vsParts.length === 2;
+
+    const matchesQuery = (searchableText, winnerName, loserName) => {
+      if (!rawQuery) return true;
+      if (hasVsPair) {
+        const [p1, p2] = vsParts;
+        const w = (winnerName || "").toLowerCase();
+        const l = (loserName || "").toLowerCase();
+        return (w.includes(p1) && l.includes(p2)) || (w.includes(p2) && l.includes(p1));
+      }
+      return searchableText.includes(rawQuery) || (aliasDino && searchableText.includes(aliasDino));
+    };
+
+    const rows = [];
+    const matchedSets = [];
+
+    (state.matches || []).forEach(m => {
+      const wLower = (m.winner || "").toLowerCase();
+      const lLower = (m.loser || "").toLowerCase();
+      if (selectedFighter && wLower !== selectedFighter && lLower !== selectedFighter) return;
+
+      const modeLabel = CHAMPIONSHIP_MODES.find(gm => gm.id === (m.gameMode || "10-round-set"))?.label || "10-Round Set";
+      const haystack = [
+        m.date, m.division, m.weightClass, modeLabel,
+        m.winner, m.winnerDino, m.loser, m.loserDino,
+        `${m.winner} vs ${m.loser}`, `${m.loser} vs ${m.winner}`
+      ].filter(Boolean).join(" ").toLowerCase();
+
+      if (!matchesQuery(haystack, m.winner, m.loser)) return;
+      matchedSets.push(m);
+
+      rows.push(`
+        <tr>
+          <td>${m.date}</td>
+          <td>${m.division} &bull; ${m.weightClass} <span style="color:var(--muted); font-size:0.78rem;">(${modeLabel})</span></td>
+          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser} (${m.loserDino})</td>
+          <td>${m.winRounds} – ${m.lossRounds}</td>
+          <td><span class="pts-pos">+${m.winDelta}</span> / <span class="${m.lossDelta >= 0 ? "pts-pos" : "pts-neg"}">${m.lossDelta >= 0 ? "+" + m.lossDelta : m.lossDelta}</span></td>
+          <td><button type="button" style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('match', '${m.id}')">Undo</button></td>
+        </tr>
+      `);
+    });
+
+    if (!hasVsPair) {
+      (state.adjustments || []).forEach(a => {
+        const pLower = (a.player || "").toLowerCase();
+        if (selectedFighter && pLower !== selectedFighter) return;
+
+        const haystack = [a.date, "Point Adjustment", a.player, a.reason].filter(Boolean).join(" ").toLowerCase();
+        if (!matchesQuery(haystack, a.player, "")) return;
+
+        rows.push(`
+          <tr>
+            <td>${a.date}</td>
+            <td>Point Adjustment</td>
+            <td><strong>${a.player}</strong> — ${a.reason}</td>
+            <td>—</td>
+            <td><span class="${a.delta >= 0 ? "pts-pos" : "pts-neg"}">${a.delta >= 0 ? "+" + a.delta : a.delta} pts</span></td>
+            <td><button type="button" style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('adj', '${a.id}')">Undo</button></td>
+          </tr>
+        `);
+      });
+    }
+
+    if (strip) {
+      if ((selectedFighter || rawQuery) && matchedSets.length) {
+        let focusWins = 0, focusLosses = 0, roundsFor = 0, roundsAgainst = 0;
+        const focusName = selectedFighter || (hasVsPair ? vsParts[0] : "");
+        matchedSets.forEach(m => {
+          const wMatch = focusName && m.winner.toLowerCase().includes(focusName);
+          const lMatch = focusName && m.loser.toLowerCase().includes(focusName);
+          if (wMatch) {
+            if (!m.tie) focusWins += 1;
+            roundsFor += m.winRounds;
+            roundsAgainst += m.lossRounds;
+          } else if (lMatch) {
+            if (!m.tie) focusLosses += 1;
+            roundsFor += m.lossRounds;
+            roundsAgainst += m.winRounds;
+          }
+        });
+        const label = hasVsPair ? `${vsParts[0]} vs ${vsParts[1]}` : (selectedFighter || rawQuery);
+        strip.style.display = "block";
+        strip.innerHTML = `<strong>Filtered Summary (${label}):</strong> ${matchedSets.length} set(s) matched` +
+          (focusName ? ` · <strong>${focusName}</strong>: ${focusWins}W–${focusLosses}L sets (${roundsFor}W–${roundsAgainst}L rounds)` : "");
+      } else {
+        strip.style.display = "none";
+        strip.innerHTML = "";
+      }
+    }
+
+    tbody.innerHTML = rows.length
+      ? rows.join("")
+      : `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:1.25rem;">No matching history entries found.</td></tr>`;
+  };
+
+  // Full Backup & Restore including state.fighters
+  exportJSON = function() {
+    const payload = {
+      matches: state.matches || [],
+      adjustments: state.adjustments || [],
+      fighters: state.fighters || []
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `rogue-championship-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Exported full JSON backup (fighters, matches & adjustments)!");
+  };
+
+  importJSON = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (Array.isArray(parsed.matches)) {
+          state = {
+            matches: parsed.matches,
+            adjustments: Array.isArray(parsed.adjustments) ? parsed.adjustments : [],
+            fighters: Array.isArray(parsed.fighters) ? parsed.fighters : (state.fighters || [])
+          };
+          saveState();
+          renderLeaderboard();
+          renderHistory();
+          renderRoster();
+          showToast("Full backup restored!");
+        } else {
+          showToast("Invalid JSON backup file.");
+        }
+      } catch (err) {
+        showToast("Could not read JSON file.");
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  renderLeaderboard();
+  renderHistory();
   renderRoster();
+        renderRoster();
   renderHistory();
     renderRoster();
   // Initialize
