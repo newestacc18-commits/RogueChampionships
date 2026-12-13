@@ -119,16 +119,20 @@
     .nav-tabs {
       display: flex;
       gap: 0.5rem;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
       border-bottom: 1px solid var(--border);
       padding-bottom: 0.75rem;
       margin-bottom: 1.5rem;
+      scrollbar-width: thin;
     }
     .nav-tab {
       background: transparent;
       border: 1px solid transparent;
       color: var(--muted);
       padding: 0.5rem 1rem;
+      flex: 0 0 auto;
+      white-space: nowrap;
     }
     .nav-tab.active {
       background: var(--surface-2);
@@ -345,6 +349,8 @@
       border-radius: 10px;
       padding: 0.9rem;
     }
+    .rank-division + .rank-division { margin-top: 1.5rem; }
+    .rank-division h3 { margin-bottom: 0.75rem; }
 
     .toast {
       position: fixed;
@@ -373,6 +379,14 @@
       margin-top: 3rem;
       padding: 0 1rem;
     }
+    @media (max-width: 640px) {
+      header { padding: 1.5rem 1rem 1.1rem; }
+      .container { padding: 1rem 0.75rem 0; }
+      .panel { padding: 1rem; }
+      .nav-tab { padding: 0.55rem 0.75rem; font-size: 0.82rem; }
+      .filter-bar input { min-width: 100%; }
+      table { min-width: 680px; }
+    }
   </style>
 </head>
 <body>
@@ -382,8 +396,8 @@
   <h1>Rogue Championship Fights</h1>
   <p>Official weight classes, 10-round set scoring calculator, Copper-to-Zenith rank ladder, and live fighter &amp; dinosaur leaderboards.</p>
   <div class="stats-bar">
-    <div class="stat-pill"><strong>13</strong> Total Classes</div>
-    <div class="stat-pill"><strong>7</strong> Land &bull; <strong>2</strong> Air PvP &bull; <strong>4</strong> Aquatic</div>
+    <div class="stat-pill"><strong>14</strong> Total Classes</div>
+    <div class="stat-pill"><strong>7</strong> Land &bull; <strong>2</strong> Air PvP &bull; <strong>5</strong> Aquatic</div>
     <div class="stat-pill"><strong>10-Round</strong> Sets (+1/Rd, +5 Win, -5 Loss)</div>
   </div>
   <div class="top-actions">
@@ -394,14 +408,13 @@
 
 <div class="container">
   <div class="nav-tabs">
-    <button class="nav-tab active" data-tab="classes">Weight Classes &amp; Roster</button>
-    <button class="nav-tab" data-tab="tracker">Tracker &amp; Leaderboards</button>
-    <button class="nav-tab" data-tab="calculator">10-Round Set Calculator</button>
-    <button class="nav-tab" data-tab="ranks">Rank Ladder (0–900+)</button>
+    <button class="nav-tab active" data-tab="standings">Standings &amp; Logs</button>
+    <button class="nav-tab" data-tab="admin">Admin &amp; Manual Editor</button>
+    <button class="nav-tab" data-tab="rules">Rules &amp; Rank Ladders</button>
   </div>
 
-  <!-- TAB 1: WEIGHT CLASSES -->
-  <div id="tab-classes" class="section active">
+  <!-- Rules content is moved into its tab after the complete page is parsed. -->
+  <div id="tab-rules" class="section">
     <div class="filter-bar">
       <input type="text" id="dinoSearch" placeholder="Search dinosaur or shorthand (e.g., Hatz, Sucho, Duck, Rex, Thal, Sarco)..." oninput="renderClasses()" />
       <div class="div-pills">
@@ -414,8 +427,8 @@
     <div id="classesGrid" class="classes-grid"></div>
   </div>
 
-  <!-- TAB 2: TRACKER & LEADERBOARDS -->
-  <div id="tab-tracker" class="section">
+  <!-- Standings & Logs -->
+  <div id="tab-standings" class="section active">
     <div class="panel">
       <h2>Log a 10-Round Set</h2>
       <p class="sub">Automatically awards <strong>+1 pt per round won</strong>, <strong>+5 pts for set victory</strong>, and <strong>-5 pts for set loss</strong> (minimum 0 pts).</p>
@@ -461,10 +474,10 @@
     <div class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
         <div>
-          <h2>Rogue Ranked Standings</h2>
-          <p class="sub" style="margin-bottom:0;">Filter by Overall Server Standings, Weight Class, or Dinosaur Species.</p>
+          <h2>Overall &amp; Division Standings</h2>
+          <p class="sub" style="margin-bottom:0;">Compare overall points and Land, Aquatic, and Air rank ladders; filter by weight class or dinosaur.</p>
         </div>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <div id="backupControls" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
           <button onclick="exportJSON()">Export JSON</button>
           <button onclick="document.getElementById('importFile').click()">Import JSON</button>
           <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
@@ -500,11 +513,32 @@
     </div>
 
     <div class="panel">
-      <h2>Manual Point Adjustment</h2>
-      <p class="sub">Add or subtract points from one registered fighter's selected division. Dinosaur is optional.</p>
+      <h2>Recent Match &amp; Adjustment History</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Division / Class</th>
+              <th>Result</th>
+              <th>Score</th>
+              <th>Points Delta</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-admin" class="section">
+    <div id="manualPointEditorPanel" class="panel">
+      <h2>Manual Point &amp; Dino Editor</h2>
+      <p class="sub">Add or subtract points for a registered fighter in one division. Dinosaur and reason are optional details.</p>
       <div class="form-grid">
         <div class="field">
-          <label>Fighter (Alderon ID)</label>
+          <label>Fighter (Alderon ID — Name)</label>
           <select id="adjPlayer"></select>
         </div>
         <div class="field">
@@ -532,28 +566,14 @@
         </div>
       </div>
     </div>
-
     <div class="panel">
-      <h2>Recent Match &amp; Adjustment History</h2>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Division / Class</th>
-              <th>Result</th>
-              <th>Score</th>
-              <th>Points Delta</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody"></tbody>
-        </table>
-      </div>
+      <h2>Match Logger &amp; Backup Controls</h2>
+      <p class="sub">Record competitive sets, then export or import a full JSON backup of fighters, points, and history.</p>
+      <div id="adminBackupControls"></div>
     </div>
   </div>
 
-  <!-- TAB 3: SET CALCULATOR -->
+  <!-- Set calculator is moved into the Admin tab after the complete page is parsed. -->
   <div id="tab-calculator" class="section">
     <div class="panel">
       <h2>10-Round Set Score Calculator</h2>
@@ -572,11 +592,11 @@
     </div>
   </div>
 
-  <!-- TAB 4: RANK LADDER -->
+  <!-- Rank content is moved into the Rules tab after the complete page is parsed. -->
   <div id="tab-ranks" class="section">
     <div class="panel">
       <h2>Rogue Championship Rank Brackets</h2>
-      <p class="sub">Every 100 points advances a fighter to the next competitive tier. Zenith is reserved for fighters at 900+ points.</p>
+      <p class="sub">Each division has its own point thresholds and rank ladder.</p>
       <div class="ranks-grid" id="ranksGrid"></div>
     </div>
   </div>
@@ -691,17 +711,141 @@
   };
   const RANKS = DIVISION_RANKS.Land;
 
-  const STORAGE_KEY = "rogue_championship_tracker_v1";
+  const STORAGE_KEY = "rogue_championship_tracker_v2";
+  const LEGACY_STORAGE_PREFIX = "rogue_championship";
   let state = loadState();
   let activeDiv = "all";
   let lbMode = "overall";
+  let editingFighterId = null;
 
   function loadState() {
+    const emptyState = { matches: [], adjustments: [], fighters: [], players: {} };
+    let activeSaved = null;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
-    return { matches: [], adjustments: [], fighters: [], players: {} };
+      activeSaved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    } catch (error) {
+      console.warn(`Could not read saved championship data from ${STORAGE_KEY}.`, error);
+    }
+    const migratedKeys = new Set(
+      Array.isArray(activeSaved?.migratedStorageKeys) ? activeSaved.migratedStorageKeys : []
+    );
+    const keys = Object.keys(localStorage)
+      .filter(key => key === STORAGE_KEY ||
+        (key.startsWith(LEGACY_STORAGE_PREFIX) && !migratedKeys.has(key)))
+      .sort((a, b) => (a === STORAGE_KEY ? -1 : b === STORAGE_KEY ? 1 : a.localeCompare(b)));
+    const sources = [];
+    const loadedKeys = [];
+
+    keys.forEach(key => {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key));
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          sources.push(parsed);
+          loadedKeys.push(key);
+        }
+      } catch (error) {
+        console.warn(`Could not migrate saved championship data from ${key}.`, error);
+      }
+    });
+
+    if (!sources.length) return emptyState;
+
+    const merged = { ...emptyState };
+    const listKeys = ["matches", "adjustments", "fighters", "tdmMatches"];
+    listKeys.forEach(key => {
+      const entries = [];
+      const seen = new Set();
+      sources.forEach(source => {
+        (Array.isArray(source[key]) ? source[key] : []).forEach(entry => {
+          const identity = key === "fighters"
+            ? `fighter:${String(entry?.alderonId || entry?.name || "").toLowerCase()}`
+            : entry?.id
+              ? `${key}:${entry.id}`
+              : `${key}:${JSON.stringify(entry)}`;
+          if (!seen.has(identity)) {
+            seen.add(identity);
+            entries.push(entry);
+          } else if (key === "fighters") {
+            const existing = entries.findIndex(fighter =>
+              `fighter:${String(fighter?.alderonId || fighter?.name || "").toLowerCase()}` === identity
+            );
+            if (existing >= 0) entries[existing] = { ...entry, ...entries[existing] };
+          }
+        });
+      });
+      if (entries.length || sources.some(source => Array.isArray(source[key]))) merged[key] = entries;
+    });
+
+    sources.forEach(source => {
+      Object.entries(source).forEach(([key, value]) => {
+        if (listKeys.includes(key) || key === "players" || key === "leaderboard5v5") return;
+        if (merged[key] === undefined) merged[key] = value;
+      });
+    });
+
+    merged.players = {};
+    merged.leaderboard5v5 = {};
+    sources.forEach(source => {
+      Object.entries(source.players || {}).forEach(([id, player]) => {
+        merged.players[id] = { ...player, ...(merged.players[id] || {}) };
+      });
+      Object.entries(source.leaderboard5v5 || {}).forEach(([id, player]) => {
+        merged.leaderboard5v5[id] = { ...player, ...(merged.leaderboard5v5[id] || {}) };
+      });
+    });
+
+    const ledgerTotals = {};
+    const addLedgerPoints = (name, division, delta) => {
+      const cleanName = String(name || "").trim().toLowerCase();
+      if (!cleanName || !DIVISIONS.includes(division)) return;
+      if (!ledgerTotals[cleanName]) ledgerTotals[cleanName] = { landPoints: 0, aquaticPoints: 0, airPoints: 0 };
+      const field = DIVISION_FIELDS[division];
+      ledgerTotals[cleanName][field] = Math.max(0, ledgerTotals[cleanName][field] + (Number(delta) || 0));
+    };
+    [...merged.matches].reverse().forEach(match => {
+      const division = DIVISIONS.includes(match.division) ? match.division : "Land";
+      addLedgerPoints(match.winner, division, match.winDelta);
+      addLedgerPoints(match.loser, division, match.lossDelta);
+    });
+    [...merged.adjustments].reverse().forEach(adjustment => {
+      const player = merged.players[adjustment.playerId];
+      addLedgerPoints(player?.name || adjustment.player, adjustment.division, adjustment.delta);
+    });
+    const existingAdjustmentIds = new Set(merged.adjustments.map(adjustment => adjustment.id));
+    Object.entries(merged.players).forEach(([id, player]) => {
+      const fighter = merged.fighters.find(entry => String(entry.alderonId) === id);
+      const name = player.name || fighter?.name || id;
+      const current = ledgerTotals[String(name).toLowerCase()] || {};
+      DIVISIONS.forEach(division => {
+        const field = DIVISION_FIELDS[division];
+        const savedPoints = Number(player[field]) || 0;
+        const delta = savedPoints - (Number(current[field]) || 0);
+        const adjustmentId = `migration-saved-points-${id}-${division}`;
+        if (delta && !existingAdjustmentIds.has(adjustmentId)) {
+          merged.adjustments.unshift({
+            id: adjustmentId,
+            date: new Date().toLocaleDateString(),
+            player: name,
+            playerId: id,
+            division,
+            delta,
+            reason: "Migrated saved point balance"
+          });
+        }
+      });
+    });
+
+    merged.migratedStorageKeys = [...new Set([
+      ...migratedKeys,
+      ...loadedKeys.filter(key => key !== STORAGE_KEY)
+    ])];
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    } catch (error) {
+      console.error("Could not save migrated championship data.", error);
+    }
+    return merged;
   }
 
   function saveState() {
@@ -876,7 +1020,7 @@
       document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
       btn.classList.add("active");
-      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab)?.classList.add("active");
     });
   });
 
@@ -1093,7 +1237,13 @@
     };
 
     ensureStatePlayers();
-    state.fighters.forEach(fighter => ensure(fighter.name, fighter.alderonId));
+    state.fighters.forEach(fighter => {
+      const profile = ensure(fighter.name, fighter.alderonId);
+      if (profile) {
+        profile.setsW += Number(fighter.wins) || 0;
+        profile.setsL += Number(fighter.losses) || 0;
+      }
+    });
     Object.values(state.players).forEach(player => ensure(player.name, player.alderonId));
 
     const chronologicalMatches = [...(state.matches || [])].reverse();
@@ -1249,13 +1399,22 @@
 
   // Ranks Grid
   function renderRanks() {
-    document.getElementById("ranksGrid").innerHTML = RANKS.map(r => `
-      <div class="rank-card" style="border-top: 3px solid ${r.color};">
-        <div style="font-weight:800; font-size:1.05rem; color:${r.color};">${r.name}</div>
-        <div style="color:var(--muted); font-size:0.85rem; margin-top:0.2rem;">
-          ${r.max === Infinity ? `${r.min}+ Points (Apex Rogue Tier)` : `${r.min} – ${r.max} Points`}
+    const grid = document.getElementById("ranksGrid");
+    if (!grid) return;
+    grid.innerHTML = DIVISIONS.map(division => `
+      <section class="rank-division">
+        <h3>${division} Rank Ladder</h3>
+        <div class="ranks-grid">
+          ${DIVISION_RANKS[division].map(rank => `
+            <div class="rank-card" style="border-top: 3px solid ${rank.color};">
+              <div style="font-weight:800; font-size:1.05rem; color:${rank.color};">${rank.name}</div>
+              <div style="color:var(--muted); font-size:0.85rem; margin-top:0.2rem;">
+                ${rank.max === Infinity ? `${rank.min}+ Points` : `${rank.min} – ${rank.max} Points`}
+              </div>
+            </div>
+          `).join("")}
         </div>
-      </div>
+      </section>
     `).join("");
   }
 
@@ -1337,13 +1496,13 @@
   };
 
   (function injectRosterPanel() {
-    const tracker = document.getElementById("tab-tracker");
+    const tracker = document.getElementById("tab-standings");
     if (!tracker || document.getElementById("rosterBody")) return;
     const panel = document.createElement("div");
     panel.className = "panel";
     panel.innerHTML = `
-      <h2>Register Fighter &amp; Alderon ID</h2>
-      <p class="sub">Save fighter profiles with their Alderon ID so match records, wins/losses, and IDs stay tied to each competitor.</p>
+      <h2>Register / Edit Fighter Profile</h2>
+      <p class="sub">Maintain fighter identity, preferred division, and the starting W–L record. Logged matches remain in the history.</p>
       <div class="form-grid">
         <div class="field">
           <label>Fighter Name</label>
@@ -1354,11 +1513,28 @@
           <input type="text" id="regAlderonId" placeholder="e.g. 123-456-789" />
         </div>
         <div class="field">
-          <label>Preferred Division / Note</label>
-          <input type="text" id="regFighterNote" placeholder="e.g. Land / Titan or Aquatic" />
+          <label>Preferred Division</label>
+          <select id="regFighterDivision">
+            <option value="Land">Land</option>
+            <option value="Aquatic">Aquatic</option>
+            <option value="Air">Air</option>
+          </select>
         </div>
         <div class="field">
-          <button class="primary" style="width:100%" onclick="registerFighter()">Save Fighter</button>
+          <label>Wins</label>
+          <input type="number" id="regFighterWins" min="0" step="1" value="0" />
+        </div>
+        <div class="field">
+          <label>Losses</label>
+          <input type="number" id="regFighterLosses" min="0" step="1" value="0" />
+        </div>
+        <div class="field">
+          <label>Profile Note (optional)</label>
+          <input type="text" id="regFighterNote" placeholder="Optional roster note" />
+        </div>
+        <div class="field">
+          <button class="primary" id="saveFighterButton" style="width:100%" onclick="registerFighter()">Save Fighter</button>
+          <button type="button" id="cancelEditFighter" style="width:100%; margin-top:0.4rem; display:none;" onclick="cancelEditFighter()">Cancel Edit</button>
         </div>
       </div>
       <div style="overflow-x:auto; margin-top:1.15rem;">
@@ -1367,8 +1543,8 @@
             <tr>
               <th>Fighter</th>
               <th>Alderon ID</th>
-              <th>Note</th>
-              <th>W–L</th>
+              <th>Preferred Division / Note</th>
+              <th>W–L Record</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -1382,39 +1558,103 @@
   function registerFighter() {
     const name = document.getElementById("regFighterName").value.trim();
     const alderonId = document.getElementById("regAlderonId").value.trim();
+    const preferredDivision = document.getElementById("regFighterDivision").value;
+    const wins = Number(document.getElementById("regFighterWins").value);
+    const losses = Number(document.getElementById("regFighterLosses").value);
     const note = document.getElementById("regFighterNote").value.trim();
 
-    if (!name || !alderonId) {
-      showToast("Enter both a Fighter Name and Alderon ID.");
+    if (!name || !alderonId || !DIVISIONS.includes(preferredDivision) ||
+        !Number.isInteger(wins) || wins < 0 || !Number.isInteger(losses) || losses < 0) {
+      showToast("Enter a name, Alderon ID, division, and valid non-negative W-L record.");
       return;
     }
 
-    const idx = state.fighters.findIndex(f => f.name.toLowerCase() === name.toLowerCase());
-    const entry = { name, alderonId, note };
+    const idx = editingFighterId
+      ? state.fighters.findIndex(f => String(f.alderonId) === editingFighterId)
+      : state.fighters.findIndex(f =>
+          String(f.alderonId || "").toLowerCase() === alderonId.toLowerCase() ||
+          String(f.name || "").toLowerCase() === name.toLowerCase()
+        );
+    const duplicate = state.fighters.find((fighter, fighterIdx) =>
+      fighterIdx !== idx && String(fighter.alderonId || "").toLowerCase() === alderonId.toLowerCase()
+    );
+    if (duplicate) {
+      showToast(`Alderon ID ${alderonId} is already registered.`);
+      return;
+    }
+
+    const oldId = idx >= 0 ? String(state.fighters[idx].alderonId || "") : "";
+    const oldName = idx >= 0 ? String(state.fighters[idx].name || "") : "";
+    const entry = { name, alderonId, preferredDivision, wins, losses, note };
 
     if (idx >= 0) {
       state.fighters[idx] = entry;
-      showToast(`Updated Alderon ID for ${name}`);
+      state.matches.forEach(match => {
+        if (String(match.winner || "").toLowerCase() === oldName.toLowerCase()) match.winner = name;
+        if (String(match.loser || "").toLowerCase() === oldName.toLowerCase()) match.loser = name;
+      });
+      state.adjustments.forEach(adjustment => {
+        if (String(adjustment.playerId || "") === oldId) adjustment.playerId = alderonId;
+        if (String(adjustment.player || "").toLowerCase() === oldName.toLowerCase() ||
+            String(adjustment.playerId || "") === alderonId) adjustment.player = name;
+      });
+      if (oldId && oldId !== alderonId && state.players[oldId]) {
+        state.players[alderonId] = { ...state.players[oldId], alderonId, name };
+        delete state.players[oldId];
+      }
+      showToast(`Updated fighter profile for ${name}.`);
     } else {
       state.fighters.push(entry);
       showToast(`Registered ${name} (${alderonId})`);
     }
 
+    editingFighterId = null;
     ensureStatePlayers();
     saveState();
-    document.getElementById("regFighterName").value = "";
-    document.getElementById("regAlderonId").value = "";
-    document.getElementById("regFighterNote").value = "";
+    resetFighterForm();
     renderRoster();
     renderLeaderboard();
   }
 
-  function deleteFighter(name) {
-    state.fighters = state.fighters.filter(f => f.name.toLowerCase() !== name.toLowerCase());
+  function editFighter(alderonId) {
+    const fighter = state.fighters.find(f => String(f.alderonId) === String(alderonId));
+    if (!fighter) return;
+    editingFighterId = String(fighter.alderonId);
+    document.getElementById("regFighterName").value = fighter.name || "";
+    document.getElementById("regAlderonId").value = fighter.alderonId || "";
+    document.getElementById("regFighterDivision").value = fighter.preferredDivision || "Land";
+    document.getElementById("regFighterWins").value = Number(fighter.wins) || 0;
+    document.getElementById("regFighterLosses").value = Number(fighter.losses) || 0;
+    document.getElementById("regFighterNote").value = fighter.note || "";
+    document.getElementById("saveFighterButton").textContent = "Update Fighter";
+    document.getElementById("cancelEditFighter").style.display = "block";
+    document.getElementById("regFighterName").focus();
+  }
+
+  function resetFighterForm() {
+    document.getElementById("regFighterName").value = "";
+    document.getElementById("regAlderonId").value = "";
+    document.getElementById("regFighterDivision").value = "Land";
+    document.getElementById("regFighterWins").value = "0";
+    document.getElementById("regFighterLosses").value = "0";
+    document.getElementById("regFighterNote").value = "";
+    document.getElementById("saveFighterButton").textContent = "Save Fighter";
+    document.getElementById("cancelEditFighter").style.display = "none";
+  }
+
+  function cancelEditFighter() {
+    editingFighterId = null;
+    resetFighterForm();
+  }
+
+  function deleteFighter(alderonId) {
+    const fighter = state.fighters.find(f => String(f.alderonId) === String(alderonId));
+    if (!fighter) return;
+    state.fighters = state.fighters.filter(f => String(f.alderonId) !== String(alderonId));
     saveState();
     renderRoster();
     populatePlayerSelects();
-    showToast(`Removed ${name} from registered roster.`);
+    showToast(`Removed ${fighter.name} from registered roster.`);
   }
 
   function renderRoster() {
@@ -2070,9 +2310,11 @@
       try {
         const parsed = JSON.parse(ev.target.result);
         if (Array.isArray(parsed.matches)) {
+          const migratedStorageKeys = state.migratedStorageKeys || [];
           state = {
             ...state,
             ...parsed,
+            migratedStorageKeys,
             matches: parsed.matches,
             adjustments: Array.isArray(parsed.adjustments) ? parsed.adjustments : [],
             fighters: Array.isArray(parsed.fighters) ? parsed.fighters : (state.fighters || []),
@@ -2222,6 +2464,7 @@
       const setWl = st ? `${st.setsW}W – ${st.setsL}L` : "0W – 0L";
       const roundWl = st ? `${st.roundsW}W – ${st.roundsL}L` : "0W – 0L";
       const safeName = String(f.name || "").replace(/'/g, "\\'");
+      const safeId = String(f.alderonId || "").replace(/'/g, "\\'");
       const nameCell = typeof filterHistoryForFighter === "function"
         ? `<a href="javascript:void(0)" onclick="filterHistoryForFighter('${safeName}')" style="color:inherit; text-decoration:underline;"><strong>${f.name}</strong></a>`
         : `<strong>${f.name}</strong>`;
@@ -2230,11 +2473,14 @@
         <tr>
           <td>${nameCell}</td>
           <td><code>${f.alderonId}</code></td>
-          <td>${f.note || "—"}</td>
+          <td>${f.preferredDivision || f.note || "—"}${f.note && f.preferredDivision ? ` · ${f.note}` : ""}</td>
           <td>${setWl}</td>
           ${hasRoundsCol ? `<td>${roundWl}</td>` : ""}
           <td>${divisionRanks}<span style="color:var(--muted); font-size:0.8rem;">Total: ${points.totalPoints || 0} pts</span></td>
-          <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteFighter('${safeName}')">Remove</button></td>
+          <td>
+            <button type="button" style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="editFighter('${safeId}')">Edit</button>
+            <button type="button" style="padding:0.25rem 0.6rem; font-size:0.78rem; margin-top:0.25rem;" onclick="deleteFighter('${safeId}')">Delete</button>
+          </td>
         </tr>
       `;
     }).join("");
@@ -2309,7 +2555,7 @@
         const rec = window.getFighterRecord(f);
         if (rec && typeof rec.wins === "number" && typeof rec.losses === "number") {
           const cells = tr.querySelectorAll("td");
-          if (cells[3]) cells[3].textContent = `${rec.wins}W – ${rec.losses}L`;
+          if (cells[3])           cells[3].textContent = `${(Number(f.wins) || 0) + rec.wins}W – ${(Number(f.losses) || 0) + rec.losses}L`;
         }
       });
       return res;
@@ -3944,6 +4190,48 @@ function record5v5TdmMatch(matchData, state) {
   renderHistory();
   updateCalc();
   renderRanks();
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const admin = document.getElementById("tab-admin");
+    const rules = document.getElementById("tab-rules");
+    const backupPanel = document.getElementById("adminBackupControls")?.closest(".panel");
+    if (!admin || !rules || !backupPanel) return;
+
+    const rosterPanel = document.getElementById("rosterBody")?.closest(".panel");
+    const adjustmentPanel = document.getElementById("manualPointEditorPanel");
+    const matchPanel = document.getElementById("logDivision")?.closest(".panel");
+    [rosterPanel, adjustmentPanel, matchPanel].forEach(panel => {
+      if (panel) admin.insertBefore(panel, backupPanel);
+    });
+
+    const backupControls = document.getElementById("backupControls");
+    const backupTarget = document.getElementById("adminBackupControls");
+    if (backupControls && backupTarget) backupTarget.appendChild(backupControls);
+
+    const calculator = document.getElementById("tab-calculator");
+    const calculatorPanel = calculator?.querySelector(".panel");
+    if (calculatorPanel) admin.appendChild(calculatorPanel);
+    calculator?.remove();
+
+    const rankSection = document.getElementById("tab-ranks");
+    const rankPanel = rankSection?.querySelector(".panel");
+    if (rankPanel) rules.appendChild(rankPanel);
+    rankSection?.remove();
+
+    const rulesIntro = document.createElement("div");
+    rulesIntro.className = "panel";
+    rulesIntro.innerHTML = "<h2>Weight Classes &amp; Roster</h2><p class=\"sub\" style=\"margin-bottom:0;\">Search the official classes and eligible dinosaur roster by division or species.</p>";
+    rules.insertBefore(rulesIntro, rules.firstChild);
+
+    const tdmLogger = document.getElementById("tdm-5v5-logger");
+    if (tdmLogger) admin.appendChild(tdmLogger);
+
+    const arenaLogger = document.getElementById("arenaMatchLoggerSection");
+    if (arenaLogger) admin.appendChild(arenaLogger);
+
+    document.getElementById("airRankingsSection")?.remove();
+    document.getElementById("aquaticRankingsSection")?.remove();
+  });
 </script>
   <section id="tdm-5v5-logger" style="margin:24px auto;max-width:1180px;padding:20px;border:1px solid #263147;border-radius:12px;background:#131823;color:#e6edf7;">
   <h2 style="margin:0 0 6px;">5v5 TDM Match Logger (75 Kills)</h2>
@@ -3989,7 +4277,7 @@ function record5v5TdmMatch(matchData, state) {
 
   <script>
     (() => {
-      const STORAGE_KEY = "rogue_championship_tracker_v1";
+      const STORAGE_KEY = "rogue_championship_tracker_v2";
       const rowsEl = document.getElementById("tdm-player-rows");
       const boardEl = document.getElementById("tdm-5v5-board");
       const formEl = document.getElementById("tdm-5v5-form");
