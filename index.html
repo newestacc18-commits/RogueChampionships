@@ -504,7 +504,7 @@
       <p class="sub">Add or subtract points from one registered fighter's selected division. Dinosaur is optional.</p>
       <div class="form-grid">
         <div class="field">
-          <label>Registered Fighter</label>
+          <label>Fighter (Alderon ID)</label>
           <select id="adjPlayer"></select>
         </div>
         <div class="field">
@@ -772,7 +772,9 @@
         const option = document.createElement("option");
         option.value = player.alderonId;
         const points = Number(player[DIVISION_FIELDS[division]]) || 0;
-        option.textContent = `${player.name} (${player.alderonId}) — ${getRankForDivision(division, points)} · ${points} pts`;
+        option.textContent = id === "adjPlayer"
+          ? `${player.alderonId} — ${player.name}`
+          : `${player.name} (${player.alderonId}) — ${getRankForDivision(division, points)} · ${points} pts`;
         select.appendChild(option);
       });
 
@@ -787,7 +789,9 @@
       select.replaceChildren();
       const optional = document.createElement("option");
       optional.value = "";
-      optional.textContent = "No dinosaur (overall division points)";
+      optional.textContent = id === "adjDino"
+        ? "None (Division/Overall Only)"
+        : "No dinosaur (overall division points)";
       select.appendChild(optional);
       dinos.forEach(dino => {
         const option = document.createElement("option");
@@ -1006,18 +1010,35 @@
 
   function adjustPoints() {
     const playerId = document.getElementById("adjPlayer").value;
-    const player = state.players?.[playerId];
+    ensureStatePlayers();
+    const fighter = state.fighters.find(f => String(f.alderonId || "").trim() === playerId);
+    if (fighter && !state.players[playerId]) {
+      state.players[playerId] = {
+        alderonId: playerId,
+        name: fighter.name || playerId,
+        landPoints: 0,
+        aquaticPoints: 0,
+        airPoints: 0,
+        totalPoints: 0
+      };
+    }
+    const player = fighter ? state.players[playerId] : null;
     const division = document.getElementById("adjDivision").value;
     const dino = document.getElementById("adjDino").value;
     const delta = Number(document.getElementById("adjDelta").value);
     const reason = document.getElementById("adjReason").value.trim() || "Manual adjustment";
 
-    if (!player || !DIVISIONS.includes(division) || !Number.isInteger(delta) || delta === 0) {
+    const trackedDinos = new Set(WEIGHT_CLASSES.flatMap(cls => cls.dinos));
+    if (!player || !DIVISIONS.includes(division) || !Number.isInteger(delta) || delta === 0 ||
+        (dino && !trackedDinos.has(dino))) {
       showToast("Select a registered fighter and enter a non-zero point value.");
       return;
     }
 
-    addDivisionAdjustment({ playerId, division, dino, delta, reason });
+    if (!addDivisionAdjustment({ playerId, division, dino, delta, reason })) {
+      showToast("The point adjustment could not be saved.");
+      return;
+    }
     document.getElementById("adjDelta").value = "";
     document.getElementById("adjReason").value = "";
     renderLeaderboard();
@@ -1767,11 +1788,26 @@
 
   function computeDinoLeaderboardRows(dinoName) {
     const matches = getModeFilteredMatches();
+    ensureStatePlayers();
     const map = {};
-    const ensure = (name) => {
-      const k = name.toLowerCase();
+    const getPlayerId = name => {
+      const cleanName = String(name || "").trim().toLowerCase();
+      const fighter = state.fighters.find(f => String(f.name || "").trim().toLowerCase() === cleanName);
+      if (fighter?.alderonId) return String(fighter.alderonId).trim();
+      const profile = Object.values(state.players).find(
+        player => String(player.name || "").trim().toLowerCase() === cleanName
+      );
+      return String(profile?.alderonId || "").trim();
+    };
+    const ensure = (name, alderonId = "") => {
+      const cleanName = String(name || "").trim();
+      if (!cleanName) return null;
+      const playerId = String(alderonId || getPlayerId(cleanName)).trim();
+      const profile = playerId ? state.players[playerId] : null;
+      const displayName = profile?.name || cleanName;
+      const k = playerId ? `id:${playerId}` : `name:${cleanName.toLowerCase()}`;
       if (!map[k]) map[k] = {
-        name, points: 0, landPoints: 0, aquaticPoints: 0, airPoints: 0,
+        name: displayName, alderonId: playerId, points: 0, landPoints: 0, aquaticPoints: 0, airPoints: 0,
         setsW: 0, setsL: 0, roundsW: 0, roundsL: 0
       };
       return map[k];
@@ -1785,24 +1821,30 @@
     [...matches].reverse().forEach(m => {
       const division = DIVISIONS.includes(m.division) ? m.division : "Land";
       if (m.winnerDino === dinoName) {
-        const w = ensure(m.winner);
-        addPoints(w, division, m.winDelta);
-        if (!m.tie) w.setsW += 1;
-        w.roundsW += m.winRounds;
-        w.roundsL += m.lossRounds;
+        const w = ensure(m.winner, m.winnerId);
+        if (w) {
+          addPoints(w, division, m.winDelta);
+          if (!m.tie) w.setsW += 1;
+          w.roundsW += m.winRounds;
+          w.roundsL += m.lossRounds;
+        }
       }
       if (m.loserDino === dinoName) {
-        const l = ensure(m.loser);
-        addPoints(l, division, m.lossDelta);
-        if (!m.tie) l.setsL += 1;
-        l.roundsW += m.lossRounds;
-        l.roundsL += m.winRounds;
+        const l = ensure(m.loser, m.loserId);
+        if (l) {
+          addPoints(l, division, m.lossDelta);
+          if (!m.tie) l.setsL += 1;
+          l.roundsW += m.lossRounds;
+          l.roundsL += m.winRounds;
+        }
       }
     });
 
     [...(state.adjustments || [])].reverse().forEach(adjustment => {
       if (adjustment.dino !== dinoName) return;
-      const player = ensure(adjustment.player);
+      const profile = adjustment.playerId ? state.players[adjustment.playerId] : null;
+      const player = ensure(profile?.name || adjustment.player, adjustment.playerId);
+      if (!player) return;
       addPoints(player, adjustment.division, adjustment.delta);
     });
 
