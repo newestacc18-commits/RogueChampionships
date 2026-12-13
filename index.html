@@ -2273,7 +2273,301 @@
   if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
   if (typeof renderLeaderboard === "function") renderLeaderboard();
 })();
-  
+  (function initRogueRankingsAndArenaLogger() {
+  // 1. Air Rankings
+  const airRanks = [
+    { name: "Bronze Breeze", points: "0 – 99 Points", color: "#cd7f32" },
+    { name: "Silver Sky", points: "100 – 199 Points", color: "#cbd5e1" },
+    { name: "Jetstream", points: "200 – 299 Points", color: "#38bdf8" },
+    { name: "Winged Apex", points: "300 – 399 Points", color: "#a855f7" },
+    { name: "BirdOfPrey", points: "400 – 599 Points", color: "#f97316" },
+    { name: "Wyvern", points: "600+ Points", color: "#facc15" }
+  ];
+
+  // 2. Aquatic Rankings (distinct colors from Air Rankings)
+  const aquaticRanks = [
+    { name: "Quartz", points: "0 – 99 Points", color: "#e2e8f0" },
+    { name: "Amethyst", points: "100 – 199 Points", color: "#c084fc" },
+    { name: "Topaz", points: "200 – 299 Points", color: "#fbbf24" },
+    { name: "Malachite", points: "300 – 399 Points", color: "#34d399" },
+    { name: "Sapphire", points: "400 – 499 Points", color: "#38bdf8" },
+    { name: "Emerald", points: "500 – 599 Points", color: "#10b981" },
+    { name: "Ruby", points: "600 – 699 Points", color: "#fb7185" },
+    { name: "Diamond", points: "700 – 799 Points", color: "#67e8f9" },
+    { name: "Opal", points: "600+ Points", color: "#f472b6" }
+  ];
+
+  window.AIR_RANKS = airRanks.map((r) => r.name);
+  window.AIR_RANK_TIERS = airRanks;
+  window.AQUATIC_RANKS = aquaticRanks.map((r) => r.name);
+  window.AQUATIC_RANK_TIERS = aquaticRanks;
+
+  const rootMount =
+    document.getElementById("rankLadder") ||
+    document.querySelector("main") ||
+    document.body;
+
+  if (rootMount) {
+    // Render Air Rankings section
+    let airSection = document.getElementById("airRankingsSection");
+    if (!airSection) {
+      airSection = document.createElement("section");
+      airSection.id = "airRankingsSection";
+      rootMount.appendChild(airSection);
+    }
+
+    airSection.style.position = "relative";
+    airSection.style.overflow = "hidden";
+    airSection.style.marginTop = "24px";
+    airSection.style.padding = "20px";
+    airSection.style.borderRadius = "14px";
+    airSection.style.background = "rgba(15, 23, 42, 0.88)";
+    airSection.style.border = "1px solid rgba(148, 163, 184, 0.2)";
+
+    airSection.innerHTML = `
+      <svg aria-hidden="true" viewBox="0 0 240 160" style="position:absolute;right:-16px;bottom:-12px;width:210px;height:140px;opacity:0.08;pointer-events:none;fill:#e2e8f0;">
+        <path d="M225 22C175 24 125 46 82 82C54 105 32 128 15 145C46 138 78 131 112 126C100 116 92 104 90 92C112 103 136 110 162 112C146 98 136 82 132 66C156 80 182 88 210 88C194 70 184 52 180 34C196 42 212 45 228 43C222 35 221 28 225 22Z"/>
+      </svg>
+      <div style="position:relative;z-index:1;">
+        <h2 style="margin:0 0 12px 0;font-size:1.25rem;font-weight:800;color:#f8fafc;">Air Rankings</h2>
+        <ol style="margin:0;padding-left:20px;display:grid;gap:8px;">
+          ${airRanks
+            .map(
+              (tier) => `
+            <li style="color:${tier.color};font-weight:700;">
+              <span>${tier.name}</span>
+              <span style="color:#cbd5e1;font-weight:500;"> — ${tier.points}</span>
+            </li>
+          `
+            )
+            .join("")}
+        </ol>
+      </div>
+    `;
+
+    // Render Aquatic Rankings section
+    let aquaticSection = document.getElementById("aquaticRankingsSection");
+    if (!aquaticSection) {
+      aquaticSection = document.createElement("section");
+      aquaticSection.id = "aquaticRankingsSection";
+      rootMount.appendChild(aquaticSection);
+    }
+
+    aquaticSection.style.position = "relative";
+    aquaticSection.style.overflow = "hidden";
+    aquaticSection.style.marginTop = "24px";
+    aquaticSection.style.padding = "20px";
+    aquaticSection.style.borderRadius = "14px";
+    aquaticSection.style.background = "rgba(8, 25, 44, 0.9)";
+    aquaticSection.style.border = "1px solid rgba(56, 189, 248, 0.25)";
+
+    aquaticSection.innerHTML = `
+      <svg aria-hidden="true" viewBox="0 0 260 150" style="position:absolute;right:-14px;bottom:-10px;width:230px;height:135px;opacity:0.1;pointer-events:none;fill:#38bdf8;">
+        <path d="M10 92C45 64 82 64 118 90C154 116 194 114 248 76V138H10V92Z"/>
+        <path d="M10 56C48 28 86 30 122 56C158 82 198 78 248 42V66C198 102 156 106 118 78C82 52 46 52 10 78V56Z"/>
+      </svg>
+      <div style="position:relative;z-index:1;">
+        <h2 style="margin:0 0 12px 0;font-size:1.25rem;font-weight:800;color:#e0f2fe;">Aquatic Rankings</h2>
+        <ol style="margin:0;padding-left:20px;display:grid;gap:8px;">
+          ${aquaticRanks
+            .map(
+              (tier) => `
+            <li style="color:${tier.color};font-weight:700;">
+              <span>${tier.name}</span>
+              <span style="color:#bae6fd;font-weight:500;"> — ${tier.points}</span>
+            </li>
+          `
+            )
+            .join("")}
+        </ol>
+      </div>
+    `;
+
+    // 3. Single-Arena Match Logger & Scoring Helper
+    const STORAGE_KEY = "rogue_site_arena_records_v1";
+    const ARENAS = ["Land", "Aquatic", "Air"];
+
+    let records = {};
+    try {
+      records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    } catch (_) {
+      records = {};
+    }
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (_) {}
+    }
+
+    function normalizeArena(arena) {
+      const match = ARENAS.find(
+        (a) => a.toLowerCase() === String(arena || "").trim().toLowerCase()
+      );
+      return match || "Land";
+    }
+
+    function ensureEntry(name) {
+      if (!records[name]) {
+        records[name] = {
+          Land: { points: 0, wins: 0, losses: 0 },
+          Aquatic: { points: 0, wins: 0, losses: 0 },
+          Air: { points: 0, wins: 0, losses: 0 }
+        };
+      }
+      return records[name];
+    }
+
+    function logArenaWin({
+      winner,
+      loser = "",
+      arena = "Land",
+      roundWins = 0,
+      roundLosses = 0,
+      setBonus = 5
+    }) {
+      const cleanWinner = String(winner || "").trim();
+      const cleanLoser = String(loser || "").trim();
+      const cleanArena = normalizeArena(arena);
+      if (!cleanWinner) return null;
+
+      // Only updates the chosen arena so semi-aquatics like Sarcosuchus never gain points in both Land and Aquatic
+      const wStats = ensureEntry(cleanWinner)[cleanArena];
+      const earned = Number(roundWins || 0) + Number(setBonus || 0);
+      wStats.points += earned;
+      wStats.wins += 1;
+
+      if (cleanLoser) {
+        const lStats = ensureEntry(cleanLoser)[cleanArena];
+        const lostPoints = Number(roundLosses || 0) - Number(setBonus || 0);
+        lStats.points += lostPoints;
+        lStats.losses += 1;
+      }
+
+      saveRecords();
+      renderBoard();
+      return records[cleanWinner];
+    }
+
+    function recordArenaSetResult({
+      winner,
+      loser,
+      winnerRounds = 0,
+      loserRounds = 0,
+      arena
+    }) {
+      const cleanArena = normalizeArena(arena);
+      const wDelta = Number(winnerRounds) + 5;
+      const lDelta = Number(loserRounds) - 5;
+
+      ensureEntry(winner)[cleanArena].points += wDelta;
+      ensureEntry(winner)[cleanArena].wins += 1;
+
+      if (loser) {
+        ensureEntry(loser)[cleanArena].points += lDelta;
+        ensureEntry(loser)[cleanArena].losses += 1;
+      }
+
+      saveRecords();
+      renderBoard();
+      return {
+        arena: cleanArena,
+        winner: {
+          name: winner,
+          delta: wDelta,
+          total: records[winner][cleanArena].points
+        },
+        loser: loser
+          ? {
+              name: loser,
+              delta: lDelta,
+              total: records[loser][cleanArena].points
+            }
+          : null
+      };
+    }
+
+    let loggerSection = document.getElementById("arenaMatchLoggerSection");
+    if (!loggerSection) {
+      loggerSection = document.createElement("section");
+      loggerSection.id = "arenaMatchLoggerSection";
+      rootMount.appendChild(loggerSection);
+    }
+
+    loggerSection.style.marginTop = "24px";
+    loggerSection.style.padding = "20px";
+    loggerSection.style.borderRadius = "14px";
+    loggerSection.style.background = "rgba(15, 23, 42, 0.9)";
+    loggerSection.style.border = "1px solid rgba(148, 163, 184, 0.25)";
+
+    loggerSection.innerHTML = `
+      <h2 style="margin:0 0 6px 0;font-size:1.2rem;font-weight:800;color:#f8fafc;">Arena Match Logger (Single-Arena Credit)</h2>
+      <p style="margin:0 0 14px 0;color:#94a3b8;font-size:0.82rem;">Wins only apply to the selected arena—e.g. a Land win gives Land points/wins only, never Aquatic.</p>
+      <form id="arena-win-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px;">
+        <input id="arena-winner-input" type="text" placeholder="Winner (e.g. Sarcosuchus)" required style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;" />
+        <input id="arena-loser-input" type="text" placeholder="Loser (optional)" style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;" />
+        <select id="arena-select" style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;">
+          <option value="Land">Land Only</option>
+          <option value="Aquatic">Aquatic Only</option>
+          <option value="Air">Air Only</option>
+        </select>
+        <input id="arena-rounds-input" type="number" min="0" value="0" placeholder="Round Wins (+1 ea)" style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;" />
+        <button type="submit" style="padding:8px 12px;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;border:none;cursor:pointer;">Log Win</button>
+      </form>
+      <div id="arena-records-board" style="display:grid;gap:8px;"></div>
+    `;
+
+    const boardEl = loggerSection.querySelector("#arena-records-board");
+
+    function renderBoard() {
+      if (!boardEl) return;
+      const entries = Object.entries(records);
+      if (!entries.length) {
+        boardEl.innerHTML = `<p style="margin:0;color:#94a3b8;font-size:0.875rem;">No arena matches logged yet. Pick the fight arena (Land, Aquatic, or Air) so wins only count in that rank.</p>`;
+        return;
+      }
+
+      boardEl.innerHTML = entries
+        .map(([name, arenas]) => {
+          return `
+            <div style="padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.2);font-size:0.85rem;">
+              <div style="font-weight:700;color:#f8fafc;margin-bottom:4px;">${name}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:12px;color:#cbd5e1;">
+                <span><strong>Land:</strong> ${arenas.Land.points} pts (${arenas.Land.wins}W)</span>
+                <span><strong>Aquatic:</strong> ${arenas.Aquatic.points} pts (${arenas.Aquatic.wins}W)</span>
+                <span><strong>Air:</strong> ${arenas.Air.points} pts (${arenas.Air.wins}W)</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    loggerSection.querySelector("#arena-win-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const winner = loggerSection.querySelector("#arena-winner-input").value;
+      const loser = loggerSection.querySelector("#arena-loser-input").value;
+      const arena = loggerSection.querySelector("#arena-select").value;
+      const roundWins = Number(loggerSection.querySelector("#arena-rounds-input").value || 0);
+
+      logArenaWin({ winner, loser, arena, roundWins });
+      e.target.reset();
+      loggerSection.querySelector("#arena-select").value = arena;
+    });
+
+    renderBoard();
+
+    window.logArenaWin = logArenaWin;
+    window.recordArenaSetResult = recordArenaSetResult;
+    window.getArenaScores = () => records;
+  }
+
+  if (typeof renderClasses === "function") renderClasses();
+  if (typeof initTrackerSelectors === "function") initTrackerSelectors();
+  if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
+  if (typeof renderLeaderboard === "function") renderLeaderboard();
+})();
+
   renderRoster();
   renderLeaderboard();
   renderHistory();
