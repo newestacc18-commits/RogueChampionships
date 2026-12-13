@@ -487,8 +487,8 @@
             <tr>
               <th>#</th>
               <th>Fighter</th>
-              <th>Rank</th>
-              <th>Points</th>
+              <th>Division Ranks</th>
+              <th>Division Points / Total</th>
               <th>Sets (W–L)</th>
               <th>Rounds (W–L)</th>
               <th>Main Dino</th>
@@ -501,22 +501,34 @@
 
     <div class="panel">
       <h2>Manual Point Adjustment</h2>
-      <p class="sub">Adjust a fighter's points directly (bonuses, penalties, or corrections).</p>
+      <p class="sub">Add or subtract points from one registered fighter's selected division. Dinosaur is optional.</p>
       <div class="form-grid">
         <div class="field">
-          <label>Fighter Name</label>
-          <input type="text" id="adjPlayer" placeholder="Fighter username" />
+          <label>Registered Fighter</label>
+          <select id="adjPlayer"></select>
+        </div>
+        <div class="field">
+          <label>Division</label>
+          <select id="adjDivision">
+            <option value="Land">Land</option>
+            <option value="Aquatic">Aquatic</option>
+            <option value="Air">Air</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Dinosaur (optional)</label>
+          <select id="adjDino"></select>
         </div>
         <div class="field">
           <label>Point Delta (+/-)</label>
-          <input type="number" id="adjDelta" placeholder="e.g. 5 or -5" />
+          <input type="number" id="adjDelta" placeholder="e.g. 10 or -5" step="1" />
         </div>
         <div class="field">
           <label>Reason / Note</label>
           <input type="text" id="adjReason" placeholder="Tournament bonus / correction" />
         </div>
         <div class="field">
-          <button style="width:100%" onclick="adjustPoints()">Apply Adjustment</button>
+          <button class="primary" style="width:100%" onclick="adjustPoints()">Apply Points</button>
         </div>
       </div>
     </div>
@@ -638,18 +650,46 @@
     "leeds": "Leedsichthys"
   };
 
-  const RANKS = [
-    { name: "Copper", min: 0, max: 99, color: "#b45309" },
-    { name: "Bronze", min: 100, max: 199, color: "#d97706" },
-    { name: "Silver", min: 200, max: 299, color: "#94a3b8" },
-    { name: "Gold", min: 300, max: 399, color: "#eab308" },
-    { name: "Platinum", min: 400, max: 499, color: "#2dd4bf" },
-    { name: "Diamond", min: 500, max: 599, color: "#38bdf8" },
-    { name: "Master", min: 600, max: 699, color: "#a855f7" },
-    { name: "Grandmaster", min: 700, max: 799, color: "#ec4899" },
-    { name: "Champion", min: 800, max: 899, color: "#f97316" },
-    { name: "Zenith", min: 900, max: Infinity, color: "#ef4444" }
-  ];
+  const DIVISIONS = ["Land", "Aquatic", "Air"];
+  const DIVISION_FIELDS = {
+    Land: "landPoints",
+    Aquatic: "aquaticPoints",
+    Air: "airPoints"
+  };
+  const DIVISION_RANKS = {
+    Land: [
+      { name: "Copper", min: 0, max: 99, color: "#ea580c" },
+      { name: "Bronze", min: 100, max: 199, color: "#f97316" },
+      { name: "Silver", min: 200, max: 299, color: "#cbd5e1" },
+      { name: "Gold", min: 300, max: 399, color: "#eab308" },
+      { name: "Platinum", min: 400, max: 499, color: "#14b8a6" },
+      { name: "Diamond", min: 500, max: 599, color: "#0ea5e9" },
+      { name: "Master", min: 600, max: 699, color: "#a855f7" },
+      { name: "Grandmaster", min: 700, max: 799, color: "#ec4899" },
+      { name: "Champion", min: 800, max: 899, color: "#f97316" },
+      { name: "Zenith", min: 900, max: Infinity, color: "#ef4444" }
+    ],
+    Aquatic: [
+      { name: "Quartz", min: 0, max: 99, color: "#e2e8f0" },
+      { name: "Amethyst", min: 100, max: 199, color: "#c084fc" },
+      { name: "Topaz", min: 200, max: 299, color: "#fbbf24" },
+      { name: "Malachite", min: 300, max: 399, color: "#34d399" },
+      { name: "Sapphire", min: 400, max: 499, color: "#38bdf8" },
+      { name: "Emerald", min: 500, max: 599, color: "#10b981" },
+      { name: "Ruby", min: 600, max: 699, color: "#fb7185" },
+      { name: "Diamond", min: 700, max: 799, color: "#67e8f9" },
+      { name: "Opal", min: 800, max: Infinity, color: "#f472b6" }
+    ],
+    Air: [
+      { name: "Bronze Breeze", min: 0, max: 99, color: "#cd7f32" },
+      { name: "Silver Sky", min: 100, max: 199, color: "#cbd5e1" },
+      { name: "Jetstream", min: 200, max: 299, color: "#38bdf8" },
+      { name: "Winged Apex", min: 300, max: 399, color: "#a855f7" },
+      { name: "BirdOfPrey", min: 400, max: 599, color: "#f97316" },
+      { name: "Wyvern", min: 600, max: Infinity, color: "#facc15" }
+    ]
+  };
+  const RANKS = DIVISION_RANKS.Land;
 
   const STORAGE_KEY = "rogue_championship_tracker_v1";
   let state = loadState();
@@ -661,7 +701,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) return JSON.parse(raw);
     } catch (e) {}
-    return { matches: [], adjustments: [] };
+    return { matches: [], adjustments: [], fighters: [], players: {} };
   }
 
   function saveState() {
@@ -675,10 +715,156 @@
     setTimeout(() => el.classList.remove("show"), 2600);
   }
 
-  function getRank(pts) {
-    const safePts = Math.max(0, pts);
-    return RANKS.find(r => safePts >= r.min && safePts <= r.max) || RANKS[0];
+  function getRank(pts, division = "Land") {
+    const safePts = Math.max(0, Number(pts) || 0);
+    const ranks = DIVISION_RANKS[division] || DIVISION_RANKS.Land;
+    return ranks.find(r => safePts >= r.min && safePts <= r.max) || ranks[0];
   }
+
+  function getRankForDivision(division, points) {
+    return getRank(points, division).name;
+  }
+  window.getRogueDivisionRank = getRank;
+  window.getRogueDivisionRankName = getRankForDivision;
+
+  function ensureStatePlayers() {
+    state.players = state.players && typeof state.players === "object" ? state.players : {};
+    state.fighters = Array.isArray(state.fighters) ? state.fighters : [];
+
+    state.fighters.forEach(fighter => {
+      const alderonId = String(fighter.alderonId || "").trim();
+      if (!alderonId) return;
+      const player = state.players[alderonId] || {};
+      state.players[alderonId] = {
+        ...player,
+        alderonId,
+        name: fighter.name || player.name || alderonId,
+        landPoints: Number(player.landPoints) || 0,
+        aquaticPoints: Number(player.aquaticPoints) || 0,
+        airPoints: Number(player.airPoints) || 0,
+        totalPoints: Number(player.totalPoints) || 0
+      };
+    });
+  }
+
+  function populatePlayerSelects() {
+    ensureStatePlayers();
+    const registeredIds = new Set(state.fighters.map(f => String(f.alderonId || "").trim()));
+    const players = Object.values(state.players)
+      .filter(player => player.alderonId && registeredIds.has(String(player.alderonId)))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    ["adjPlayer", "arena-winner-input", "arena-loser-input"].forEach(id => {
+      const select = document.getElementById(id);
+      if (!select) return;
+      const previousValue = select.value;
+      const division = id === "adjPlayer"
+        ? (document.getElementById("adjDivision")?.value || "Land")
+        : (document.getElementById("arena-select")?.value || "Land");
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = id === "arena-loser-input"
+        ? "No opponent (optional)"
+        : players.length ? "Select a registered fighter" : "No registered fighters";
+      select.appendChild(placeholder);
+
+      players.forEach(player => {
+        const option = document.createElement("option");
+        option.value = player.alderonId;
+        const points = Number(player[DIVISION_FIELDS[division]]) || 0;
+        option.textContent = `${player.name} (${player.alderonId}) — ${getRankForDivision(division, points)} · ${points} pts`;
+        select.appendChild(option);
+      });
+
+      if (players.some(player => player.alderonId === previousValue)) select.value = previousValue;
+    });
+
+    ["adjDino", "arena-dino-input"].forEach(id => {
+      const select = document.getElementById(id);
+      if (!select) return;
+      const previousValue = select.value;
+      const dinos = [...new Set(WEIGHT_CLASSES.flatMap(cls => cls.dinos))].sort();
+      select.replaceChildren();
+      const optional = document.createElement("option");
+      optional.value = "";
+      optional.textContent = "No dinosaur (overall division points)";
+      select.appendChild(optional);
+      dinos.forEach(dino => {
+        const option = document.createElement("option");
+        option.value = dino;
+        option.textContent = dino;
+        select.appendChild(option);
+      });
+      if (dinos.includes(previousValue)) select.value = previousValue;
+    });
+  }
+
+  function addDivisionAdjustment({ playerId, division, dino = "", delta, reason }) {
+    const player = state.players?.[playerId];
+    if (!player || !DIVISIONS.includes(division) || !Number.isInteger(Number(delta)) || Number(delta) === 0) {
+      return false;
+    }
+
+    state.adjustments = Array.isArray(state.adjustments) ? state.adjustments : [];
+    state.adjustments.unshift({
+      id: `${Date.now()}-${state.adjustments.length}`,
+      date: new Date().toLocaleDateString(),
+      player: player.name,
+      playerId,
+      division,
+      dino: dino || "",
+      delta: Number(delta),
+      reason: reason || "Manual adjustment"
+    });
+    saveState();
+    return true;
+  }
+  window.recordRogueDivisionPoints = addDivisionAdjustment;
+
+  function updatePlayerDivisionTotals() {
+    ensureStatePlayers();
+    const totals = new Map();
+    const ensureTotals = (name, playerId = "") => {
+      const cleanName = String(name || state.players?.[playerId]?.name || "").trim();
+      if (!cleanName) return null;
+      const key = cleanName.toLowerCase();
+      if (!totals.has(key)) totals.set(key, { landPoints: 0, aquaticPoints: 0, airPoints: 0 });
+      return totals.get(key);
+    };
+    const add = (name, division, delta, playerId = "") => {
+      const row = ensureTotals(name, playerId);
+      if (!row) return;
+      const field = DIVISION_FIELDS[DIVISIONS.includes(division) ? division : "Land"];
+      row[field] = Math.max(0, row[field] + (Number(delta) || 0));
+    };
+
+    [...(state.matches || [])].reverse().forEach(match => {
+      const division = DIVISIONS.includes(match.division) ? match.division : "Land";
+      add(match.winner, division, match.winDelta);
+      add(match.loser, division, match.lossDelta);
+    });
+    [...(state.adjustments || [])].reverse().forEach(adjustment => {
+      const player = adjustment.playerId ? state.players[adjustment.playerId] : null;
+      add(player?.name || adjustment.player, adjustment.division, adjustment.delta, adjustment.playerId);
+    });
+
+    let changed = false;
+    Object.values(state.players).forEach(player => {
+      const points = totals.get(String(player.name || "").toLowerCase()) || {};
+      const landPoints = points.landPoints || 0;
+      const aquaticPoints = points.aquaticPoints || 0;
+      const airPoints = points.airPoints || 0;
+      const totalPoints = landPoints + aquaticPoints + airPoints;
+      if (player.landPoints !== landPoints || player.aquaticPoints !== aquaticPoints ||
+          player.airPoints !== airPoints || player.totalPoints !== totalPoints) changed = true;
+      player.landPoints = landPoints;
+      player.aquaticPoints = aquaticPoints;
+      player.airPoints = airPoints;
+      player.totalPoints = totalPoints;
+    });
+    if (changed) saveState();
+  }
+  document.getElementById("adjDivision")?.addEventListener("change", populatePlayerSelects);
 
   // Navigation Tabs
   document.querySelectorAll(".nav-tab").forEach(btn => {
@@ -819,30 +1005,24 @@
   }
 
   function adjustPoints() {
-    const player = document.getElementById("adjPlayer").value.trim();
-    const delta = parseInt(document.getElementById("adjDelta").value, 10);
+    const playerId = document.getElementById("adjPlayer").value;
+    const player = state.players?.[playerId];
+    const division = document.getElementById("adjDivision").value;
+    const dino = document.getElementById("adjDino").value;
+    const delta = Number(document.getElementById("adjDelta").value);
     const reason = document.getElementById("adjReason").value.trim() || "Manual adjustment";
 
-    if (!player || isNaN(delta) || delta === 0) {
-      showToast("Enter a fighter name and non-zero point value.");
+    if (!player || !DIVISIONS.includes(division) || !Number.isInteger(delta) || delta === 0) {
+      showToast("Select a registered fighter and enter a non-zero point value.");
       return;
     }
 
-    state.adjustments.unshift({
-      id: Date.now().toString(),
-      date: new Date().toLocaleDateString(),
-      player,
-      delta,
-      reason
-    });
-
-    saveState();
-    document.getElementById("adjPlayer").value = "";
+    addDivisionAdjustment({ playerId, division, dino, delta, reason });
     document.getElementById("adjDelta").value = "";
     document.getElementById("adjReason").value = "";
     renderLeaderboard();
     renderHistory();
-    showToast(`Applied ${delta > 0 ? "+" + delta : delta} pts to ${player}`);
+    showToast(`Applied ${delta > 0 ? "+" + delta : delta} ${division} pts to ${player.name}`);
   }
 
   function deleteEntry(type, id) {
@@ -858,15 +1038,21 @@
   }
 
   function computeStandings() {
-    const filterVal = document.getElementById("lbFilterSelect").value;
+    const filterVal = document.getElementById("lbFilterSelect")?.value || "";
     const players = {};
 
-    const ensure = (name) => {
-      const key = name.toLowerCase();
+    const ensure = (name, alderonId = "") => {
+      const cleanName = String(name || alderonId).trim();
+      if (!cleanName) return null;
+      const key = cleanName.toLowerCase();
       if (!players[key]) {
         players[key] = {
-          name,
+          name: cleanName,
+          alderonId,
           points: 0,
+          landPoints: 0,
+          aquaticPoints: 0,
+          airPoints: 0,
           setsW: 0,
           setsL: 0,
           roundsW: 0,
@@ -874,40 +1060,57 @@
           dinoCounts: {}
         };
       }
+      if (alderonId) players[key].alderonId = alderonId;
       return players[key];
     };
 
-    const chronologicalMatches = [...state.matches].reverse();
+    const applyPoints = (player, division, delta) => {
+      if (!player) return;
+      const field = DIVISION_FIELDS[division] || DIVISION_FIELDS.Land;
+      player[field] = Math.max(0, player[field] + (Number(delta) || 0));
+      player.points = player.landPoints + player.aquaticPoints + player.airPoints;
+    };
+
+    ensureStatePlayers();
+    state.fighters.forEach(fighter => ensure(fighter.name, fighter.alderonId));
+    Object.values(state.players).forEach(player => ensure(player.name, player.alderonId));
+
+    const chronologicalMatches = [...(state.matches || [])].reverse();
     chronologicalMatches.forEach(m => {
       if (lbMode === "class" && `${m.division} — ${m.weightClass}` !== filterVal) return;
+      const division = DIVISIONS.includes(m.division) ? m.division : "Land";
 
       if (lbMode !== "dino" || m.winnerDino === filterVal) {
         const w = ensure(m.winner);
-        w.points = Math.max(0, w.points + m.winDelta);
+        applyPoints(w, division, m.winDelta);
         if (!m.tie) w.setsW += 1;
-        w.roundsW += m.winRounds;
-        w.roundsL += m.lossRounds;
-        w.dinoCounts[m.winnerDino] = (w.dinoCounts[m.winnerDino] || 0) + 1;
+        w.roundsW += Number(m.winRounds) || 0;
+        w.roundsL += Number(m.lossRounds) || 0;
+        if (m.winnerDino) w.dinoCounts[m.winnerDino] = (w.dinoCounts[m.winnerDino] || 0) + 1;
       }
 
       if (lbMode !== "dino" || m.loserDino === filterVal) {
         const l = ensure(m.loser);
-        l.points = Math.max(0, l.points + m.lossDelta);
+        applyPoints(l, division, m.lossDelta);
         if (!m.tie) l.setsL += 1;
-        l.roundsW += m.lossRounds;
-        l.roundsL += m.winRounds;
-        l.dinoCounts[m.loserDino] = (l.dinoCounts[m.loserDino] || 0) + 1;
+        l.roundsW += Number(m.lossRounds) || 0;
+        l.roundsL += Number(m.winRounds) || 0;
+        if (m.loserDino) l.dinoCounts[m.loserDino] = (l.dinoCounts[m.loserDino] || 0) + 1;
       }
     });
 
-    if (lbMode === "overall") {
-      [...state.adjustments].reverse().forEach(a => {
-        const p = ensure(a.player);
-        p.points = Math.max(0, p.points + a.delta);
-      });
-    }
+    [...(state.adjustments || [])].reverse().forEach(a => {
+      const division = DIVISIONS.includes(a.division) ? a.division : "Land";
+      if (lbMode === "class" && !filterVal.startsWith(`${division} — `)) return;
+      if (lbMode === "dino" && a.dino !== filterVal) return;
+      const profile = a.playerId ? state.players[a.playerId] : null;
+      const p = ensure(profile?.name || a.player, a.playerId);
+      applyPoints(p, division, a.delta);
+    });
 
-    return Object.values(players).sort((a, b) => b.points - a.points || b.setsW - a.setsW);
+    const list = Object.values(players).sort((a, b) => b.points - a.points || b.setsW - a.setsW);
+    updatePlayerDivisionTotals();
+    return list;
   }
 
   function setLbMode(mode) {
@@ -984,7 +1187,7 @@
       rows.push(`
         <tr>
           <td>${a.date}</td>
-          <td>Point Adjustment</td>
+          <td>${a.division || "Land"} Point Adjustment${a.dino ? ` · ${a.dino}` : ""}</td>
           <td><strong>${a.player}</strong> — ${a.reason}</td>
           <td>—</td>
           <td><span class="${a.delta >= 0 ? "pts-pos" : "pts-neg"}">${a.delta >= 0 ? "+" + a.delta : a.delta} pts</span></td>
@@ -1039,7 +1242,7 @@
   function copyDiscordRules() {
     let md = `# 🦖 ROGUE CHAMPIONSHIP FIGHTS — WEIGHT CLASSES & RULES\n\n`;
     md += `**Scoring (10-Round Sets):** \`+1 pt\` per round won | \`+5 pts\` set win bonus | \`-5 pts\` set loss penalty\n`;
-    md += `**Ranks (100-pt brackets):** Copper (0) → Bronze (100) → Silver (200) → Gold (300) → Platinum (400) → Diamond (500) → Master (600) → Grandmaster (700) → Champion (800) → Zenith (900+)\n\n`;
+    md += `**Division Ranks:** Land: Copper (0–99) → Bronze (100–199) → Silver (200–299) → Gold (300–399) → Platinum (400–499) → Diamond (500–599) → Master (600–699) → Grandmaster (700–799) → Champion (800–899) → Zenith (900+). Aquatic: Quartz (0–99) → Amethyst → Topaz → Malachite → Sapphire → Emerald → Ruby → Diamond → Opal (800+). Air: Bronze Breeze (0–99) → Silver Sky → Jetstream → Winged Apex → BirdOfPrey (400–599) → Wyvern (600+).\n\n`;
 
     ["Land", "Air", "Aquatic"].forEach(div => {
       const title = div === "Land" ? "🌿 LAND DINOS" : div === "Air" ? "🦅 AIR PVP" : "🌊 AQUATIC FIGHT CLUB";
@@ -1060,8 +1263,10 @@
       md += `_No sets logged yet._\n`;
     } else {
       list.slice(0, 20).forEach((p, i) => {
-        const r = getRank(p.points);
-        md += `**#${i + 1} ${p.name}** — \`${p.points} pts\` [${r.name}] (${p.setsW}W–${p.setsL}L)\n`;
+        const ranks = DIVISIONS.map(division =>
+          `${division}: ${getRankForDivision(division, p[DIVISION_FIELDS[division]])}`
+        ).join(" · ");
+        md += `**#${i + 1} ${p.name}** — \`${p.points} total pts\` (${ranks}; ${p.setsW}W–${p.setsL}L)\n`;
       });
     }
     navigator.clipboard.writeText(md).then(() => showToast("Copied Discord Leaderboard to clipboard!"));
@@ -1106,6 +1311,7 @@
   const _origSaveState = saveState;
   saveState = function() {
     state.fighters = Array.isArray(state.fighters) ? state.fighters : [];
+    ensureStatePlayers();
     _origSaveState();
   };
 
@@ -1173,6 +1379,7 @@
       showToast(`Registered ${name} (${alderonId})`);
     }
 
+    ensureStatePlayers();
     saveState();
     document.getElementById("regFighterName").value = "";
     document.getElementById("regAlderonId").value = "";
@@ -1185,6 +1392,7 @@
     state.fighters = state.fighters.filter(f => f.name.toLowerCase() !== name.toLowerCase());
     saveState();
     renderRoster();
+    populatePlayerSelects();
     showToast(`Removed ${name} from registered roster.`);
   }
 
@@ -1562,25 +1770,40 @@
     const map = {};
     const ensure = (name) => {
       const k = name.toLowerCase();
-      if (!map[k]) map[k] = { name, points: 0, setsW: 0, setsL: 0, roundsW: 0, roundsL: 0 };
+      if (!map[k]) map[k] = {
+        name, points: 0, landPoints: 0, aquaticPoints: 0, airPoints: 0,
+        setsW: 0, setsL: 0, roundsW: 0, roundsL: 0
+      };
       return map[k];
+    };
+    const addPoints = (player, division, delta) => {
+      const field = DIVISION_FIELDS[DIVISIONS.includes(division) ? division : "Land"];
+      player[field] = Math.max(0, player[field] + (Number(delta) || 0));
+      player.points = player.landPoints + player.aquaticPoints + player.airPoints;
     };
 
     [...matches].reverse().forEach(m => {
+      const division = DIVISIONS.includes(m.division) ? m.division : "Land";
       if (m.winnerDino === dinoName) {
         const w = ensure(m.winner);
-        w.points = Math.max(0, w.points + m.winDelta);
+        addPoints(w, division, m.winDelta);
         if (!m.tie) w.setsW += 1;
         w.roundsW += m.winRounds;
         w.roundsL += m.lossRounds;
       }
       if (m.loserDino === dinoName) {
         const l = ensure(m.loser);
-        l.points = Math.max(0, l.points + m.lossDelta);
+        addPoints(l, division, m.lossDelta);
         if (!m.tie) l.setsL += 1;
         l.roundsW += m.lossRounds;
         l.roundsL += m.winRounds;
       }
+    });
+
+    [...(state.adjustments || [])].reverse().forEach(adjustment => {
+      if (adjustment.dino !== dinoName) return;
+      const player = ensure(adjustment.player);
+      addPoints(player, adjustment.division, adjustment.delta);
     });
 
     return Object.values(map).sort((a, b) => b.points - a.points || b.setsW - a.setsW);
@@ -1595,10 +1818,14 @@
       const topRows = computeDinoLeaderboardRows(dino).slice(0, 5);
       const rowsHtml = topRows.length
         ? topRows.map((p, idx) => {
-            const rk = getRank(p.points);
+            const ranks = DIVISIONS.map(division => {
+              const points = p[DIVISION_FIELDS[division]];
+              const rank = getRank(points, division);
+              return `<span style="color:${rank.color}; font-size:0.72rem;">${division}: ${rank.name} (${points})</span>`;
+            }).join(" · ");
             return `<div style="display:flex; justify-content:space-between; gap:0.5rem; padding:0.28rem 0; border-bottom:1px solid rgba(255,255,255,0.06); font-size:0.84rem;">
-              <span><strong>#${idx + 1}</strong> ${p.name} <span style="color:${rk.color}; font-size:0.76rem;">(${rk.name})</span></span>
-              <span><strong>${p.points}</strong> pts · ${p.setsW}W-${p.setsL}L</span>
+              <span><strong>#${idx + 1}</strong> ${p.name}<br>${ranks}</span>
+              <span><strong>${p.points}</strong> total pts · ${p.setsW}W-${p.setsL}L</span>
             </div>`;
           }).join("")
         : `<div style="color:var(--muted); font-size:0.82rem; padding:0.35rem 0;">No matches logged yet</div>`;
@@ -1625,23 +1852,33 @@
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:1.5rem;">No matches recorded for this view yet. Log a 10-round set above to populate the leaderboard.</td></tr>`;
       } else {
         tbody.innerHTML = list.map((p, idx) => {
-          const rank = getRank(p.points);
-          const pct = rank.max === Infinity ? 100 : Math.min(100, ((p.points - rank.min) / 100) * 100);
-          const topDino = Object.entries(p.dinoCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
           const prof = fighterMap[p.name.toLowerCase()];
+          const profile = (prof && state.players?.[prof.alderonId]) ||
+            Object.values(state.players || {}).find(player => String(player.name || "").toLowerCase() === p.name.toLowerCase());
+          const rankBadges = DIVISIONS.map(division => {
+            const points = Number(profile?.[DIVISION_FIELDS[division]] ?? p[DIVISION_FIELDS[division]]) || 0;
+            const rank = getRank(points, division);
+            const pct = rank.max === Infinity
+              ? 100
+              : Math.min(100, ((points - rank.min) / (rank.max - rank.min + 1)) * 100);
+            return `<div style="margin:0.12rem 0;">
+              <span class="rank-badge" style="color:${rank.color}; border-color:${rank.color}55; background:${rank.color}18;">${division}: ${rank.name}</span>
+              <span style="font-size:0.76rem; color:var(--muted);">${points} pts</span>
+              <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:${rank.color};"></div></div>
+            </div>`;
+          }).join("");
+          const topDino = Object.entries(p.dinoCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
           const metaLine = prof
             ? `<div style="font-size:0.76rem; color:var(--muted); margin-top:0.15rem;">ID: <code>${prof.alderonId}</code>${prof.note ? ` · ${prof.note}` : ""}</div>`
             : "";
+          const totalPoints = Number(profile?.totalPoints ?? p.points) || 0;
 
           return `
             <tr>
               <td><strong>#${idx + 1}</strong></td>
               <td><strong>${p.name}</strong>${metaLine}</td>
-              <td>
-                <span class="rank-badge" style="color:${rank.color}; border-color:${rank.color}55; background:${rank.color}18;">${rank.name}</span>
-                <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%; background:${rank.color};"></div></div>
-              </td>
-              <td><strong>${p.points}</strong> pts</td>
+              <td>${rankBadges}</td>
+              <td><strong>${totalPoints}</strong> total pts<br><span style="font-size:0.76rem;color:var(--muted);">Land ${profile?.landPoints ?? p.landPoints} · Aquatic ${profile?.aquaticPoints ?? p.aquaticPoints} · Air ${profile?.airPoints ?? p.airPoints}</span></td>
               <td>${p.setsW}W – ${p.setsL}L</td>
               <td>${p.roundsW}W – ${p.roundsL}L</td>
               <td>${topDino}</td>
@@ -1653,6 +1890,7 @@
 
     renderPerDinoBoards();
     renderRoster();
+    populatePlayerSelects();
   };
 
   // Match History with Fighter Filter, "vs" / Dino / Class Search, and Summary Strip
@@ -1763,12 +2001,14 @@
       : `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:1.25rem;">No matching history entries found.</td></tr>`;
   };
 
-  // Full Backup & Restore including state.fighters
+  // Full Backup & Restore including division points and registered players
   exportJSON = function() {
     const payload = {
+      ...state,
       matches: state.matches || [],
       adjustments: state.adjustments || [],
-      fighters: state.fighters || []
+      fighters: state.fighters || [],
+      players: state.players || {}
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -1789,14 +2029,19 @@
         const parsed = JSON.parse(ev.target.result);
         if (Array.isArray(parsed.matches)) {
           state = {
+            ...state,
+            ...parsed,
             matches: parsed.matches,
             adjustments: Array.isArray(parsed.adjustments) ? parsed.adjustments : [],
-            fighters: Array.isArray(parsed.fighters) ? parsed.fighters : (state.fighters || [])
+            fighters: Array.isArray(parsed.fighters) ? parsed.fighters : (state.fighters || []),
+            players: parsed.players && typeof parsed.players === "object" ? parsed.players : {}
           };
+          ensureStatePlayers();
           saveState();
           renderLeaderboard();
           renderHistory();
           renderRoster();
+          populatePlayerSelects();
           showToast("Full backup restored!");
         } else {
           showToast("Invalid JSON backup file.");
@@ -1879,11 +2124,13 @@
       });
 
       state = {
+        ...state,
         matches: byId(state.matches, remote.matches),
         adjustments: byId(state.adjustments, remote.adjustments),
         fighters: Array.from(fighterMap.values())
       };
 
+      ensureStatePlayers();
       saveState();
       if (typeof renderLeaderboard === "function") renderLeaderboard();
       if (typeof renderHistory === "function") renderHistory();
@@ -1899,7 +2146,7 @@
       if (headRow) {
         const th = document.createElement("th");
         th.id = "rosterRankHeader";
-        th.textContent = "Rank";
+        th.textContent = "Division Ranks";
         const actionTh = headRow.querySelector("th:last-child");
         if (actionTh) headRow.insertBefore(th, actionTh);
         else headRow.appendChild(th);
@@ -1924,8 +2171,12 @@
 
     tbody.innerHTML = state.fighters.map(f => {
       const st = statsMap[String(f.name || "").toLowerCase()];
-      const pts = st && typeof st.points === "number" ? st.points : 0;
-      const rankObj = typeof getRank === "function" ? getRank(pts) : { name: "Copper", color: "#ea580c" };
+      const points = state.players?.[f.alderonId] || {};
+      const divisionRanks = DIVISIONS.map(division => {
+        const pts = Number(points[DIVISION_FIELDS[division]]) || 0;
+        const rank = getRank(pts, division);
+        return `<div style="font-size:0.76rem;color:${rank.color};">${division}: ${rank.name} (${pts})</div>`;
+      }).join("");
       const setWl = st ? `${st.setsW}W – ${st.setsL}L` : "0W – 0L";
       const roundWl = st ? `${st.roundsW}W – ${st.roundsL}L` : "0W – 0L";
       const safeName = String(f.name || "").replace(/'/g, "\\'");
@@ -1940,7 +2191,7 @@
           <td>${f.note || "—"}</td>
           <td>${setWl}</td>
           ${hasRoundsCol ? `<td>${roundWl}</td>` : ""}
-          <td><span style="color:${rankObj.color}; font-weight:700;">${rankObj.name}</span> <span style="color:var(--muted); font-size:0.8rem;">(${pts} pts)</span></td>
+          <td>${divisionRanks}<span style="color:var(--muted); font-size:0.8rem;">Total: ${points.totalPoints || 0} pts</span></td>
           <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteFighter('${safeName}')">Remove</button></td>
         </tr>
       `;
@@ -2216,7 +2467,7 @@
     { name: "Emerald", points: "500 – 599 Points", color: "#10b981" },
     { name: "Ruby", points: "600 – 699 Points", color: "#fb7185" },
     { name: "Diamond", points: "700 – 799 Points", color: "#67e8f9" },
-    { name: "Opal", points: "600+ Points", color: "#f472b6" }
+    { name: "Opal", points: "800+ Points", color: "#f472b6" }
   ];
 
   window.AQUATIC_RANKS = aquaticRanks.map((r) => r.name);
@@ -2421,10 +2672,14 @@
     function logArenaWin({
       winner,
       loser = "",
+      winnerId = "",
+      loserId = "",
       arena = "Land",
+      dino = "",
       roundWins = 0,
       roundLosses = 0,
-      setBonus = 5
+      setBonus = 5,
+      pointBonus = 0
     }) {
       const cleanWinner = String(winner || "").trim();
       const cleanLoser = String(loser || "").trim();
@@ -2433,19 +2688,31 @@
 
       // Only updates the chosen arena so semi-aquatics like Sarcosuchus never gain points in both Land and Aquatic
       const wStats = ensureEntry(cleanWinner)[cleanArena];
-      const earned = Number(roundWins || 0) + Number(setBonus || 0);
-      wStats.points += earned;
+      const earned = Number(roundWins || 0) + Number(setBonus || 0) + Number(pointBonus || 0);
+      wStats.points = Math.max(0, wStats.points + earned);
       wStats.wins += 1;
+      if (winnerId && typeof window.recordRogueDivisionPoints === "function") {
+        window.recordRogueDivisionPoints({
+          playerId: winnerId, division: cleanArena, dino, delta: earned, reason: "Arena match win"
+        });
+      }
 
       if (cleanLoser) {
         const lStats = ensureEntry(cleanLoser)[cleanArena];
         const lostPoints = Number(roundLosses || 0) - Number(setBonus || 0);
-        lStats.points += lostPoints;
+        lStats.points = Math.max(0, lStats.points + lostPoints);
         lStats.losses += 1;
+        if (loserId && typeof window.recordRogueDivisionPoints === "function") {
+          window.recordRogueDivisionPoints({
+            playerId: loserId, division: cleanArena, dino, delta: lostPoints, reason: "Arena match loss"
+          });
+        }
       }
 
       saveRecords();
       renderBoard();
+      if (typeof renderLeaderboard === "function") renderLeaderboard();
+      if (typeof renderHistory === "function") renderHistory();
       return records[cleanWinner];
     }
 
@@ -2454,22 +2721,41 @@
       loser,
       winnerRounds = 0,
       loserRounds = 0,
-      arena
+      arena,
+      dino = ""
     }) {
       const cleanArena = normalizeArena(arena);
       const wDelta = Number(winnerRounds) + 5;
       const lDelta = Number(loserRounds) - 5;
 
-      ensureEntry(winner)[cleanArena].points += wDelta;
+      ensureEntry(winner)[cleanArena].points = Math.max(0, ensureEntry(winner)[cleanArena].points + wDelta);
       ensureEntry(winner)[cleanArena].wins += 1;
+      const winnerProfile = Object.values(state.players || {}).find(
+        player => String(player.name || "").toLowerCase() === String(winner || "").toLowerCase()
+      );
+      if (winnerProfile && typeof window.recordRogueDivisionPoints === "function") {
+        window.recordRogueDivisionPoints({
+          playerId: winnerProfile.alderonId, division: cleanArena, dino, delta: wDelta, reason: "Arena match win"
+        });
+      }
 
       if (loser) {
-        ensureEntry(loser)[cleanArena].points += lDelta;
+        ensureEntry(loser)[cleanArena].points = Math.max(0, ensureEntry(loser)[cleanArena].points + lDelta);
         ensureEntry(loser)[cleanArena].losses += 1;
+        const loserProfile = Object.values(state.players || {}).find(
+          player => String(player.name || "").toLowerCase() === String(loser || "").toLowerCase()
+        );
+        if (loserProfile && typeof window.recordRogueDivisionPoints === "function") {
+          window.recordRogueDivisionPoints({
+            playerId: loserProfile.alderonId, division: cleanArena, dino, delta: lDelta, reason: "Arena match loss"
+          });
+        }
       }
 
       saveRecords();
       renderBoard();
+      if (typeof renderLeaderboard === "function") renderLeaderboard();
+      if (typeof renderHistory === "function") renderHistory();
       return {
         arena: cleanArena,
         winner: {
@@ -2504,14 +2790,16 @@
       <h2 style="margin:0 0 6px 0;font-size:1.2rem;font-weight:800;color:#f8fafc;">Arena Match Logger (Single-Arena Credit)</h2>
       <p style="margin:0 0 14px 0;color:#94a3b8;font-size:0.82rem;">Wins only apply to the selected arena—e.g. a Land win gives Land points/wins only, never Aquatic.</p>
       <form id="arena-win-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px;">
-        <input id="arena-winner-input" type="text" placeholder="Winner (e.g. Sarcosuchus)" required style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;" />
-        <input id="arena-loser-input" type="text" placeholder="Loser (optional)" style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;" />
+        <select id="arena-winner-input" required style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;"></select>
+        <select id="arena-loser-input" style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;"></select>
         <select id="arena-select" style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;">
           <option value="Land">Land Only</option>
           <option value="Aquatic">Aquatic Only</option>
           <option value="Air">Air Only</option>
         </select>
+        <select id="arena-dino-input" style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;"></select>
         <input id="arena-rounds-input" type="number" min="0" value="0" placeholder="Round Wins (+1 ea)" style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;" />
+        <input id="arena-points-delta" type="number" value="0" step="1" placeholder="Bonus Points (+/-)" aria-label="Bonus points delta" style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;" />
         <button type="submit" style="padding:8px 12px;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;border:none;cursor:pointer;">Log Win</button>
       </form>
       <div id="arena-records-board" style="display:grid;gap:8px;"></div>
@@ -2529,13 +2817,16 @@
 
       boardEl.innerHTML = entries
         .map(([name, arenas]) => {
+          const land = arenas.Land || { points: 0, wins: 0, losses: 0 };
+          const aquatic = arenas.Aquatic || { points: 0, wins: 0, losses: 0 };
+          const air = arenas.Air || { points: 0, wins: 0, losses: 0 };
           return `
             <div style="padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.2);font-size:0.85rem;">
               <div style="font-weight:700;color:#f8fafc;margin-bottom:4px;">${name}</div>
               <div style="display:flex;flex-wrap:wrap;gap:12px;color:#cbd5e1;">
-                <span><strong>Land:</strong> ${arenas.Land.points} pts (${arenas.Land.wins}W)</span>
-                <span><strong>Aquatic:</strong> ${arenas.Aquatic.points} pts (${arenas.Aquatic.wins}W)</span>
-                <span><strong>Air:</strong> ${arenas.Air.points} pts (${arenas.Air.wins}W)</span>
+                <span><strong>Land:</strong> ${land.points} pts (${getRankForDivision("Land", land.points)})</span>
+                <span><strong>Aquatic:</strong> ${aquatic.points} pts (${getRankForDivision("Aquatic", aquatic.points)})</span>
+                <span><strong>Air:</strong> ${air.points} pts (${getRankForDivision("Air", air.points)})</span>
               </div>
             </div>
           `;
@@ -2545,16 +2836,37 @@
 
     loggerSection.querySelector("#arena-win-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const winner = loggerSection.querySelector("#arena-winner-input").value;
-      const loser = loggerSection.querySelector("#arena-loser-input").value;
+      const winnerId = loggerSection.querySelector("#arena-winner-input").value;
+      const loserId = loggerSection.querySelector("#arena-loser-input").value;
+      const winnerProfile = state.players?.[winnerId];
+      const loserProfile = state.players?.[loserId];
       const arena = loggerSection.querySelector("#arena-select").value;
+      const dino = loggerSection.querySelector("#arena-dino-input").value;
       const roundWins = Number(loggerSection.querySelector("#arena-rounds-input").value || 0);
+      const pointBonus = Number(loggerSection.querySelector("#arena-points-delta").value || 0);
 
-      logArenaWin({ winner, loser, arena, roundWins });
+      if (!winnerProfile || !Number.isInteger(pointBonus) || (loserId && loserId === winnerId)) {
+        showToast("Select a registered winner, a different optional loser, and a valid point delta.");
+        return;
+      }
+
+      logArenaWin({
+        winner: winnerProfile.name,
+        loser: loserProfile?.name || "",
+        winnerId,
+        loserId,
+        arena,
+        dino,
+        roundWins,
+        pointBonus
+      });
       e.target.reset();
       loggerSection.querySelector("#arena-select").value = arena;
+      populatePlayerSelects();
     });
 
+    loggerSection.querySelector("#arena-select").addEventListener("change", populatePlayerSelects);
+    populatePlayerSelects();
     renderBoard();
 
     window.logArenaWin = logArenaWin;
@@ -2786,36 +3098,7 @@
   const LIVE_URL = "https://rogue-championships-default-rtdb.firebaseio.com/records.json";
 
   function getRankForDivision(division, points) {
-    const pts = Number(points) || 0;
-    if (division === "Air") {
-      if (pts >= 600) return "Wyvern";
-      if (pts >= 400) return "BirdOfPrey";
-      if (pts >= 300) return "Winged Apex";
-      if (pts >= 200) return "Jetstream";
-      if (pts >= 100) return "Silver Sky";
-      return "Bronze Breeze";
-    }
-    if (division === "Aquatic") {
-      if (pts >= 800) return "Opal";
-      if (pts >= 700) return "Diamond";
-      if (pts >= 600) return "Ruby";
-      if (pts >= 500) return "Emerald";
-      if (pts >= 400) return "Sapphire";
-      if (pts >= 300) return "Malachite";
-      if (pts >= 200) return "Topaz";
-      if (pts >= 100) return "Amethyst";
-      return "Quartz";
-    }
-    if (pts >= 900) return "Zenith";
-    if (pts >= 800) return "Aether";
-    if (pts >= 700) return "Crystal";
-    if (pts >= 600) return "Emerald";
-    if (pts >= 500) return "Titanium";
-    if (pts >= 400) return "Obsidian";
-    if (pts >= 300) return "Cobalt";
-    if (pts >= 200) return "Steel";
-    if (pts >= 100) return "Iron";
-    return "Copper";
+    return window.getRogueDivisionRankName(division, points);
   }
 
   function loadRecords() {
@@ -3183,36 +3466,7 @@
   }
 
   function getRankForDivision(division, points) {
-    const pts = Number(points) || 0;
-    if (division === "Air") {
-      if (pts >= 600) return "Wyvern";
-      if (pts >= 400) return "BirdOfPrey";
-      if (pts >= 300) return "Winged Apex";
-      if (pts >= 200) return "Jetstream";
-      if (pts >= 100) return "Silver Sky";
-      return "Bronze Breeze";
-    }
-    if (division === "Aquatic") {
-      if (pts >= 800) return "Opal";
-      if (pts >= 700) return "Diamond";
-      if (pts >= 600) return "Ruby";
-      if (pts >= 500) return "Emerald";
-      if (pts >= 400) return "Sapphire";
-      if (pts >= 300) return "Malachite";
-      if (pts >= 200) return "Topaz";
-      if (pts >= 100) return "Amethyst";
-      return "Quartz";
-    }
-    if (pts >= 900) return "Zenith";
-    if (pts >= 800) return "Aether";
-    if (pts >= 700) return "Crystal";
-    if (pts >= 600) return "Emerald";
-    if (pts >= 500) return "Titanium";
-    if (pts >= 400) return "Obsidian";
-    if (pts >= 300) return "Cobalt";
-    if (pts >= 200) return "Steel";
-    if (pts >= 100) return "Iron";
-    return "Copper";
+    return window.getRogueDivisionRankName(division, points);
   }
 
   function defaultSetFormatForDivision(divisionOrText) {
@@ -3611,10 +3865,21 @@ function record5v5TdmMatch(matchData, state) {
       state.players[p.alderonId] = {
         alderonId: p.alderonId,
         name: p.name,
-        rankPoints: 0
+        rankPoints: 0,
+        landPoints: 0,
+        aquaticPoints: 0,
+        airPoints: 0,
+        totalPoints: 0
       };
     }
     state.players[p.alderonId].name = p.name;
+    state.players[p.alderonId].landPoints = Number(state.players[p.alderonId].landPoints) || 0;
+    state.players[p.alderonId].aquaticPoints = Number(state.players[p.alderonId].aquaticPoints) || 0;
+    state.players[p.alderonId].airPoints = Number(state.players[p.alderonId].airPoints) || 0;
+    state.players[p.alderonId].totalPoints =
+      state.players[p.alderonId].landPoints +
+      state.players[p.alderonId].aquaticPoints +
+      state.players[p.alderonId].airPoints;
     state.players[p.alderonId].rankPoints =
       (state.players[p.alderonId].rankPoints || 0) + p.pointsDelta;
   }
