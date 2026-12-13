@@ -2989,6 +2989,178 @@
   }
   setInterval(refresh, 15000);
 })();
+(function initAlderonIdAndHistoryUpgrade() {
+  const RECORDS_KEY = "rogue_site_arena_records_v1";
+  const HISTORY_KEY = "rogue_site_match_history_v1";
+  const IDENTITIES_KEY = "rogue_site_alderon_ids_v1";
+
+  function loadJson(key, fallback) {
+    try {
+      return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback));
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  }
+
+  // Link or update a fighter's current name to a permanent Alderon ID
+  window.linkRogueAlderonId = function (alderonId, fighterName) {
+    const cleanId = String(alderonId || "").trim();
+    const cleanName = String(fighterName || "").trim();
+    if (!cleanId || !cleanName) return;
+
+    const map = loadJson(IDENTITIES_KEY, {});
+    map[cleanId] = {
+      alderonId: cleanId,
+      currentName: cleanName,
+      aliases: Array.from(new Set([...((map[cleanId] && map[cleanId].aliases) || []), cleanName]))
+    };
+    saveJson(IDENTITIES_KEY, map);
+    renderEnhancedHistory();
+  };
+
+  // Log a full match with Alderon ID, division, dino, opponent, score, and point change
+  window.logRogueMatchEntry = function (entry) {
+    const history = loadJson(HISTORY_KEY, []);
+    const identities = loadJson(IDENTITIES_KEY, {});
+    const alderonId = String(entry.alderonId || "").trim();
+    const fighter = String(entry.fighter || entry.player || "Unknown").trim();
+
+    if (alderonId) {
+      identities[alderonId] = {
+        alderonId,
+        currentName: fighter,
+        aliases: Array.from(new Set([...((identities[alderonId] && identities[alderonId].aliases) || []), fighter]))
+      };
+      saveJson(IDENTITIES_KEY, identities);
+    }
+
+    const deltaNum = Number(entry.pointsDelta ?? entry.delta ?? 0) || 0;
+    history.unshift({
+      date: entry.date || new Date().toLocaleDateString(),
+      alderonId: alderonId || "—",
+      fighter,
+      opponent: entry.opponent || "—",
+      dino: entry.dino || "—",
+      division: entry.division || "Land",
+      result: entry.result || (deltaNum >= 0 ? "Win" : "Loss"),
+      score: entry.score || "—",
+      pointsDelta: `${deltaNum >= 0 ? "+" : ""}${deltaNum} pts`
+    });
+    saveJson(HISTORY_KEY, history);
+    renderEnhancedHistory();
+  };
+
+  function resolveDisplayName(entry, identities) {
+    if (entry.alderonId && identities[entry.alderonId] && identities[entry.alderonId].currentName) {
+      return identities[entry.alderonId].currentName;
+    }
+    return entry.fighter || "Unknown";
+  }
+
+  function renderEnhancedHistory() {
+    const historySection = Array.from(document.querySelectorAll("section, div")).find((el) =>
+      (el.textContent || "").includes("Recent Match & Adjustment History")
+    );
+    if (!historySection) return;
+
+    const history = loadJson(HISTORY_KEY, []);
+    const identities = loadJson(IDENTITIES_KEY, {});
+    const selectEl = historySection.querySelector("select");
+    const searchInput = historySection.querySelector('input[type="text"], input[type="search"]');
+
+    let container = historySection.querySelector("#rogue-enhanced-history-list");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "rogue-enhanced-history-list";
+      container.style.cssText = "margin-top:12px;display:grid;gap:8px;";
+      const tableOrEmpty = historySection.querySelector("table") || historySection.lastElementChild;
+      if (tableOrEmpty && tableOrEmpty.parentElement === historySection) {
+        tableOrEmpty.insertAdjacentElement("afterend", container);
+      } else {
+        historySection.appendChild(container);
+      }
+    }
+
+    const selectedFighter = selectEl && selectEl.value && !/all/i.test(selectEl.value) ? selectEl.value.toLowerCase() : "";
+    const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+
+    const filtered = history.filter((item) => {
+      const currentName = resolveDisplayName(item, identities);
+      const idObj = item.alderonId ? identities[item.alderonId] : null;
+      const allNames = [currentName, item.fighter, ...(idObj ? idObj.aliases : [])]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      if (selectedFighter && !allNames.includes(selectedFighter)) return false;
+      if (!query) return true;
+
+      const haystack = [
+        allNames,
+        item.alderonId,
+        item.opponent,
+        item.dino,
+        item.division,
+        item.result,
+        item.score,
+        item.pointsDelta,
+        item.date
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return haystack.includes(query);
+    });
+
+    if (!filtered.length) {
+      container.innerHTML = `<div style="font-size:0.85rem;color:#94a3b8;">No matching history entries found.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered
+      .map((item) => {
+        const displayName = resolveDisplayName(item, identities);
+        const pastNames =
+          item.alderonId && identities[item.alderonId]
+            ? identities[item.alderonId].aliases.filter((n) => n !== displayName)
+            : [];
+        const nameLabel =
+          pastNames.length > 0 ? `${displayName} <span style="color:#94a3b8;font-size:0.78rem;">(was ${pastNames.join(", ")})</span>` : displayName;
+
+        return `
+          <div style="padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.2);font-size:0.84rem;display:grid;gap:4px;">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <strong style="color:#f8fafc;">${nameLabel} <span style="color:#38bdf8;font-weight:600;">[${item.alderonId}]</span> vs. ${item.opponent}</strong>
+              <span style="color:#fbbf24;font-weight:700;">${item.pointsDelta}</span>
+            </div>
+            <div style="color:#cbd5e1;display:flex;flex-wrap:wrap;gap:10px;">
+              <span><strong>Division:</strong> ${item.division}</span>
+              <span><strong>Dino:</strong> ${item.dino}</span>
+              <span><strong>Score:</strong> ${item.score}</span>
+              <span><strong>Result:</strong> ${item.result}</span>
+              <span style="color:#94a3b8;">${item.date}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", renderEnhancedHistory);
+  } else {
+    renderEnhancedHistory();
+  }
+  document.addEventListener("change", renderEnhancedHistory);
+  document.addEventListener("input", renderEnhancedHistory);
+})();
 
   renderRoster();
   renderLeaderboard();
