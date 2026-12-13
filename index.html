@@ -2780,6 +2780,215 @@
   syncFromFirebase();
   setInterval(syncFromFirebase, 15000);
 })();
+(function initInteractiveDivisionLogs() {
+  const STORAGE_KEY = "rogue_site_arena_records_v1";
+  const LOGS_KEY = "rogue_site_division_logs_v1";
+  const LIVE_URL = "https://rogue-championships-default-rtdb.firebaseio.com/records.json";
+
+  function getRankForDivision(division, points) {
+    const pts = Number(points) || 0;
+    if (division === "Air") {
+      if (pts >= 600) return "Wyvern";
+      if (pts >= 400) return "BirdOfPrey";
+      if (pts >= 300) return "Winged Apex";
+      if (pts >= 200) return "Jetstream";
+      if (pts >= 100) return "Silver Sky";
+      return "Bronze Breeze";
+    }
+    if (division === "Aquatic") {
+      if (pts >= 800) return "Opal";
+      if (pts >= 700) return "Diamond";
+      if (pts >= 600) return "Ruby";
+      if (pts >= 500) return "Emerald";
+      if (pts >= 400) return "Sapphire";
+      if (pts >= 300) return "Malachite";
+      if (pts >= 200) return "Topaz";
+      if (pts >= 100) return "Amethyst";
+      return "Quartz";
+    }
+    if (pts >= 900) return "Zenith";
+    if (pts >= 800) return "Aether";
+    if (pts >= 700) return "Crystal";
+    if (pts >= 600) return "Emerald";
+    if (pts >= 500) return "Titanium";
+    if (pts >= 400) return "Obsidian";
+    if (pts >= 300) return "Cobalt";
+    if (pts >= 200) return "Steel";
+    if (pts >= 100) return "Iron";
+    return "Copper";
+  }
+
+  function loadRecords() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function loadLogs() {
+    try {
+      return JSON.parse(localStorage.getItem(LOGS_KEY) || "{}");
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveLogs(logs) {
+    try {
+      localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+    } catch (_) {}
+  }
+
+  // Record a division-tagged entry, e.g. logDivisionEntry("9AM", "Aquatic", 15, "Aquatic fight win")
+  window.logRogueDivisionEntry = function (player, division, deltaPoints, note) {
+    const div = ["Land", "Aquatic", "Air"].includes(division) ? division : "Land";
+    const logs = loadLogs();
+    logs[player] = logs[player] || [];
+    const sign = Number(deltaPoints) >= 0 ? "+" : "";
+    logs[player].unshift({
+      division: div,
+      delta: `${sign}${Number(deltaPoints) || 0} pts`,
+      note: note || `${div} match`,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    });
+    saveLogs(logs);
+    renderInteractiveCards();
+  };
+
+  function buildDivisionBreakdownHtml(playerName, playerData, logsByPlayer) {
+    const divisions = ["Land", "Aquatic", "Air"];
+    const entries = logsByPlayer[playerName] || [];
+
+    const rows = divisions
+      .map((div) => {
+        const d = (playerData && playerData[div]) || { points: 0, wins: 0, losses: 0 };
+        const pts = Number(d.points) || 0;
+        const wins = Number(d.wins) || 0;
+        const losses = Number(d.losses) || 0;
+        const rank = getRankForDivision(div, pts);
+        const divLogs = entries.filter((item) => item.division === div);
+        const badgeText =
+          divLogs.length > 0
+            ? divLogs.map((x) => `${x.delta} from ${div}`).join(" · ")
+            : pts !== 0
+            ? `${pts >= 0 ? "+" : ""}${pts} pts · ${div}`
+            : `No ${div} points yet`;
+
+        return `
+          <div style="padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.8);border:1px solid rgba(148,163,184,0.18);margin-top:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="color:#f8fafc;">${div} (${rank})</strong>
+              <span style="color:#38bdf8;font-weight:700;">${pts} pts · ${wins}W-${losses}L</span>
+            </div>
+            <div style="color:#cbd5e1;font-size:0.8rem;margin-top:3px;">${badgeText}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const logList = entries.length
+      ? entries
+          .map(
+            (item) =>
+              `<div style="font-size:0.8rem;color:#e2e8f0;padding:4px 0;border-bottom:1px dashed rgba(148,163,184,0.15);">
+                <strong style="color:#fbbf24;">[${item.division}]</strong> ${item.delta} — ${item.note} <span style="color:#94a3b8;">(${item.time})</span>
+              </div>`
+          )
+          .join("")
+      : `<div style="font-size:0.8rem;color:#94a3b8;margin-top:6px;">No individual fight logs saved yet.</div>`;
+
+    return `
+      <div class="rogue-div-drawer" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">
+        ${rows}
+        <div style="margin-top:8px;">
+          <div style="font-size:0.78rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Division Fight Log</div>
+          ${logList}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderInteractiveCards() {
+    const records = loadRecords();
+    const logs = loadLogs();
+    const cards = document.querySelectorAll("[data-dino-card], .dino-card, .fighter-card");
+
+    cards.forEach((card) => {
+      if (card.dataset.rogueEnhanced === "1") {
+        const existingDrawer = card.querySelector(".rogue-div-drawer");
+        const pName = card.dataset.playerName || "9AM";
+        if (existingDrawer) {
+          existingDrawer.outerHTML = buildDivisionBreakdownHtml(pName, records[pName], logs);
+          const freshDrawer = card.querySelector(".rogue-div-drawer");
+          if (card.dataset.open === "1" && freshDrawer) freshDrawer.style.display = "block";
+        }
+        return;
+      }
+
+      const text = card.textContent || "";
+      const nameMatch = text.match(/#\d+\s+([A-Za-z0-9_]+)/);
+      const playerName = card.dataset.playerName || (nameMatch ? nameMatch[1] : null);
+      if (!playerName) return;
+
+      card.dataset.playerName = playerName;
+      card.dataset.rogueEnhanced = "1";
+      card.style.cursor = "pointer";
+
+      const pData = records[playerName] || {
+        Land: { points: 0, wins: 0, losses: 0 },
+        Aquatic: { points: 15, wins: 1, losses: 0 },
+        Air: { points: 0, wins: 0, losses: 0 }
+      };
+
+      const summaryLine = document.createElement("div");
+      summaryLine.style.cssText = "margin-top:6px;font-size:0.8rem;color:#94a3b8;display:flex;flex-wrap:wrap;gap:8px;";
+      summaryLine.innerHTML = `
+        <span>Land: <strong style="color:#e2e8f0;">${pData.Land.points}</strong> (${getRankForDivision("Land", pData.Land.points)})</span>
+        <span>·</span>
+        <span>Aquatic: <strong style="color:#38bdf8;">${pData.Aquatic.points}</strong> (${getRankForDivision("Aquatic", pData.Aquatic.points)})</span>
+        <span>·</span>
+        <span>Air: <strong style="color:#e2e8f0;">${pData.Air.points}</strong> (${getRankForDivision("Air", pData.Air.points)})</span>
+        <span style="margin-left:auto;color:#fbbf24;font-weight:600;">Tap for logs ▾</span>
+      `;
+      card.appendChild(summaryLine);
+
+      const drawerWrapper = document.createElement("div");
+      drawerWrapper.innerHTML = buildDivisionBreakdownHtml(playerName, pData, logs);
+      card.appendChild(drawerWrapper.firstElementChild);
+
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button, a, input, select")) return;
+        const drawer = card.querySelector(".rogue-div-drawer");
+        if (!drawer) return;
+        const isOpen = drawer.style.display === "block";
+        drawer.style.display = isOpen ? "none" : "block";
+        card.dataset.open = isOpen ? "0" : "1";
+      });
+    });
+  }
+
+  async function refresh() {
+    try {
+      const res = await fetch(LIVE_URL, { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+      }
+    } catch (_) {}
+    renderInteractiveCards();
+  }
+
+  window.renderRogueInteractiveCards = renderInteractiveCards;
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", refresh);
+  } else {
+    refresh();
+  }
+  setInterval(refresh, 15000);
+})();
 
   renderRoster();
   renderLeaderboard();
