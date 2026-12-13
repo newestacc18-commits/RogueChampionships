@@ -2667,6 +2667,119 @@
   pullLiveStandings();
   setInterval(pullLiveStandings, POLL_INTERVAL_MS);
 })();
+(function initRogueRankingsAndArenaLogger() {
+  const airRanks = [
+    { name: "Bronze Breeze", points: "0 – 99 Points", color: "#cd7f32" },
+    { name: "Silver Sky", points: "100 – 199 Points", color: "#cbd5e1" },
+    { name: "Jetstream", points: "200 – 299 Points", color: "#38bdf8" },
+    { name: "Winged Apex", points: "300 – 399 Points", color: "#a855f7" },
+    { name: "BirdOfPrey", points: "400 – 599 Points", color: "#f97316" },
+    { name: "Wyvern", points: "600+ Points", color: "#facc15" }
+  ];
+
+  const aquaticRanks = [
+    { name: "Quartz", points: "0 – 99 Points", color: "#e2e8f0" },
+    { name: "Amethyst", points: "100 – 199 Points", color: "#c084fc" },
+    { name: "Topaz", points: "200 – 299 Points", color: "#fbbf24" },
+    { name: "Malachite", points: "300 – 399 Points", color: "#34d399" },
+    { name: "Sapphire", points: "400 – 499 Points", color: "#38bdf8" },
+    { name: "Emerald", points: "500 – 599 Points", color: "#10b981" },
+    { name: "Ruby", points: "600 – 699 Points", color: "#fb7185" },
+    { name: "Diamond", points: "700 – 799 Points", color: "#67e8f9" },
+    { name: "Opal", points: "800+ Points", color: "#f472b6" }
+  ];
+
+  const pageContainer =
+    document.querySelector("main") ||
+    document.getElementById("rankLadder")?.parentElement ||
+    document.body;
+
+  if (pageContainer) {
+    let airSection = document.getElementById("airRankingsSection");
+    if (!airSection) {
+      airSection = document.createElement("section");
+      airSection.id = "airRankingsSection";
+      pageContainer.appendChild(airSection);
+    }
+
+    airSection.style.position = "relative";
+    airSection.style.overflow = "hidden";
+    airSection.style.marginTop = "24px";
+    airSection.style.padding = "20px";
+    airSection.style.borderRadius = "14px";
+    airSection.style.background = "rgba(15, 23, 42, 0.88)";
+    airSection.style.border = "1px solid rgba(148, 163, 184, 0.2)";
+
+    airSection.innerHTML = `
+      <div style="position:relative;z-index:1;">
+        <h2 style="margin:0 0 12px 0;font-size:1.25rem;font-weight:800;color:#f8fafc;">Air Rankings</h2>
+        <ol style="margin:0;padding-left:20px;display:grid;gap:8px;">
+          ${airRanks
+            .map(
+              (tier) => `
+            <li style="color:${tier.color};font-weight:700;">
+              <span>${tier.name}</span>
+              <span style="color:#cbd5e1;font-weight:500;"> — ${tier.points}</span>
+            </li>
+          `
+            )
+            .join("")}
+        </ol>
+      </div>
+    `;
+
+    // Mount Aquatic Rankings as its own separate box right after Air Rankings
+    let aquaticSection = document.getElementById("aquaticRankingsSection");
+    if (!aquaticSection) {
+      aquaticSection = document.createElement("section");
+      aquaticSection.id = "aquaticRankingsSection";
+    }
+    airSection.insertAdjacentElement("afterend", aquaticSection);
+
+    aquaticSection.style.position = "relative";
+    aquaticSection.style.overflow = "hidden";
+    aquaticSection.style.marginTop = "24px";
+    aquaticSection.style.padding = "20px";
+    aquaticSection.style.borderRadius = "14px";
+    aquaticSection.style.background = "rgba(8, 25, 44, 0.9)";
+    aquaticSection.style.border = "1px solid rgba(56, 189, 248, 0.25)";
+
+    aquaticSection.innerHTML = `
+      <div style="position:relative;z-index:1;">
+        <h2 style="margin:0 0 12px 0;font-size:1.25rem;font-weight:800;color:#e0f2fe;">Aquatic Rankings</h2>
+        <ol style="margin:0;padding-left:20px;display:grid;gap:8px;">
+          ${aquaticRanks
+            .map(
+              (tier) => `
+            <li style="color:${tier.color};font-weight:700;">
+              <span>${tier.name}</span>
+              <span style="color:#bae6fd;font-weight:500;"> — ${tier.points}</span>
+            </li>
+          `
+            )
+            .join("")}
+        </ol>
+      </div>
+    `;
+  }
+
+  const LIVE_DATA_URL = "https://rogue-championships-default-rtdb.firebaseio.com/records.json";
+  const STORAGE_KEY = "rogue_site_arena_records_v1";
+
+  async function syncFromFirebase() {
+    try {
+      const res = await fetch(LIVE_DATA_URL, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      }
+    } catch (_) {}
+  }
+
+  syncFromFirebase();
+  setInterval(syncFromFirebase, 15000);
+})();
 
   renderRoster();
   renderLeaderboard();
