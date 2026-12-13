@@ -3161,6 +3161,416 @@
   document.addEventListener("change", renderEnhancedHistory);
   document.addEventListener("input", renderEnhancedHistory);
 })();
+(function initRoguePortalCompleteUpgrade() {
+  const RECORDS_KEY = "rogue_site_arena_records_v1";
+  const LOGS_KEY = "rogue_site_division_logs_v1";
+  const HISTORY_KEY = "rogue_site_match_history_v1";
+  const IDENTITIES_KEY = "rogue_site_alderon_ids_v1";
+  const LIVE_URL = "https://rogue-championships-default-rtdb.firebaseio.com/records.json";
+
+  function loadJson(key, fallback) {
+    try {
+      return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback));
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  }
+
+  function getRankForDivision(division, points) {
+    const pts = Number(points) || 0;
+    if (division === "Air") {
+      if (pts >= 600) return "Wyvern";
+      if (pts >= 400) return "BirdOfPrey";
+      if (pts >= 300) return "Winged Apex";
+      if (pts >= 200) return "Jetstream";
+      if (pts >= 100) return "Silver Sky";
+      return "Bronze Breeze";
+    }
+    if (division === "Aquatic") {
+      if (pts >= 800) return "Opal";
+      if (pts >= 700) return "Diamond";
+      if (pts >= 600) return "Ruby";
+      if (pts >= 500) return "Emerald";
+      if (pts >= 400) return "Sapphire";
+      if (pts >= 300) return "Malachite";
+      if (pts >= 200) return "Topaz";
+      if (pts >= 100) return "Amethyst";
+      return "Quartz";
+    }
+    if (pts >= 900) return "Zenith";
+    if (pts >= 800) return "Aether";
+    if (pts >= 700) return "Crystal";
+    if (pts >= 600) return "Emerald";
+    if (pts >= 500) return "Titanium";
+    if (pts >= 400) return "Obsidian";
+    if (pts >= 300) return "Cobalt";
+    if (pts >= 200) return "Steel";
+    if (pts >= 100) return "Iron";
+    return "Copper";
+  }
+
+  function defaultSetFormatForDivision(divisionOrText) {
+    const val = String(divisionOrText || "");
+    if (/aquatic/i.test(val)) return "10-round-set";
+    return "5-round-set";
+  }
+
+  // 1. Set Format Selector (5-round set = +10 win, 10-round set = +1/rd +5 bonus)
+  function injectSetFormatSelector() {
+    const form =
+      document.querySelector("#matchForm, #arenaMatchForm, form") ||
+      Array.from(document.querySelectorAll("section, div")).find((el) =>
+        /Log Match|Match Result|Opponent/i.test(el.textContent || "")
+      );
+    if (!form || document.getElementById("rogueSetFormatSelect")) return;
+
+    const wrapper = document.createElement("div");
+    wrapper.style.cssText = "margin:10px 0;display:grid;gap:4px;";
+    wrapper.innerHTML = `
+      <label for="rogueSetFormatSelect" style="font-size:0.8rem;font-weight:700;color:#cbd5e1;">Set Format</label>
+      <select id="rogueSetFormatSelect" style="padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);">
+        <option value="5-round-set">5-Round Set (+10 Win)</option>
+        <option value="10-round-set">10-Round Set (+1/rd +5 Bonus)</option>
+      </select>
+    `;
+
+    const submitBtn = form.querySelector('button[type="submit"], button');
+    if (submitBtn && submitBtn.parentElement === form) {
+      form.insertBefore(wrapper, submitBtn);
+    } else {
+      form.appendChild(wrapper);
+    }
+
+    form.addEventListener("change", (e) => {
+      const val = String(e.target?.value || "");
+      const setSelect = document.getElementById("rogueSetFormatSelect");
+      if (!setSelect || e.target === setSelect) return;
+      if (/aquatic|land|air/i.test(val)) {
+        setSelect.value = defaultSetFormatForDivision(val);
+      }
+    });
+  }
+
+  window.calculateRogueSetPoints = function (roundsWon, wonSet, setFormat) {
+    const format = setFormat || document.getElementById("rogueSetFormatSelect")?.value || "5-round-set";
+    const r = Number(roundsWon) || 0;
+    if (format === "5-round-set") {
+      return wonSet ? 10 : -5;
+    }
+    return wonSet ? r + 5 : r - 5;
+  };
+
+  // 2. Alderon ID Linking + Division-Tagged Match History Logging
+  window.linkRogueAlderonId = function (alderonId, fighterName) {
+    const cleanId = String(alderonId || "").trim();
+    const cleanName = String(fighterName || "").trim();
+    if (!cleanId || !cleanName) return;
+
+    const map = loadJson(IDENTITIES_KEY, {});
+    map[cleanId] = {
+      alderonId: cleanId,
+      currentName: cleanName,
+      aliases: Array.from(new Set([...((map[cleanId] && map[cleanId].aliases) || []), cleanName]))
+    };
+    saveJson(IDENTITIES_KEY, map);
+    renderEnhancedHistory();
+  };
+
+  window.logRogueDivisionEntry = function (player, division, deltaPoints, note, setFormat) {
+    const div = ["Land", "Aquatic", "Air"].includes(division) ? division : "Land";
+    const fmt = setFormat || defaultSetFormatForDivision(div);
+    const logs = loadJson(LOGS_KEY, {});
+    logs[player] = logs[player] || [];
+    const deltaNum = Number(deltaPoints) || 0;
+    logs[player].unshift({
+      division: div,
+      setFormat: fmt,
+      delta: `${deltaNum >= 0 ? "+" : ""}${deltaNum} pts`,
+      note: note || `${div} (${fmt})`,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    });
+    saveJson(LOGS_KEY, logs);
+    renderInteractiveCards();
+  };
+
+  window.logRogueMatchEntry = function (entry) {
+    const history = loadJson(HISTORY_KEY, []);
+    const identities = loadJson(IDENTITIES_KEY, {});
+    const alderonId = String(entry.alderonId || "").trim();
+    const fighter = String(entry.fighter || entry.player || "Unknown").trim();
+    const division = entry.division || "Land";
+    const setFormat = entry.setFormat || defaultSetFormatForDivision(division);
+
+    if (alderonId) {
+      identities[alderonId] = {
+        alderonId,
+        currentName: fighter,
+        aliases: Array.from(new Set([...((identities[alderonId] && identities[alderonId].aliases) || []), fighter]))
+      };
+      saveJson(IDENTITIES_KEY, identities);
+    }
+
+    const deltaNum = Number(entry.pointsDelta ?? entry.delta ?? 0) || 0;
+    history.unshift({
+      date: entry.date || new Date().toLocaleDateString(),
+      alderonId: alderonId || "—",
+      fighter,
+      opponent: entry.opponent || "—",
+      dino: entry.dino || "—",
+      division,
+      setFormat,
+      result: entry.result || (deltaNum >= 0 ? "Win" : "Loss"),
+      score: entry.score || "—",
+      pointsDelta: `${deltaNum >= 0 ? "+" : ""}${deltaNum} pts`
+    });
+    saveJson(HISTORY_KEY, history);
+    renderEnhancedHistory();
+  };
+
+  function resolveDisplayName(entry, identities) {
+    if (entry.alderonId && identities[entry.alderonId] && identities[entry.alderonId].currentName) {
+      return identities[entry.alderonId].currentName;
+    }
+    return entry.fighter || "Unknown";
+  }
+
+  function renderEnhancedHistory() {
+    const historySection = Array.from(document.querySelectorAll("section, div")).find((el) =>
+      (el.textContent || "").includes("Recent Match & Adjustment History")
+    );
+    if (!historySection) return;
+
+    const history = loadJson(HISTORY_KEY, []);
+    const identities = loadJson(IDENTITIES_KEY, {});
+    const selectEl = historySection.querySelector("select");
+    const searchInput = historySection.querySelector('input[type="text"], input[type="search"]');
+
+    let container = historySection.querySelector("#rogue-enhanced-history-list");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "rogue-enhanced-history-list";
+      container.style.cssText = "margin-top:12px;display:grid;gap:8px;";
+      const tableOrEmpty = historySection.querySelector("table") || historySection.lastElementChild;
+      if (tableOrEmpty && tableOrEmpty.parentElement === historySection) {
+        tableOrEmpty.insertAdjacentElement("afterend", container);
+      } else {
+        historySection.appendChild(container);
+      }
+    }
+
+    const selectedFighter = selectEl && selectEl.value && !/all/i.test(selectEl.value) ? selectEl.value.toLowerCase() : "";
+    const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+
+    const filtered = history.filter((item) => {
+      const currentName = resolveDisplayName(item, identities);
+      const idObj = item.alderonId ? identities[item.alderonId] : null;
+      const allNames = [currentName, item.fighter, ...(idObj ? idObj.aliases : [])]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      if (selectedFighter && !allNames.includes(selectedFighter)) return false;
+      if (!query) return true;
+
+      const haystack = [
+        allNames,
+        item.alderonId,
+        item.opponent,
+        item.dino,
+        item.division,
+        item.setFormat,
+        item.result,
+        item.score,
+        item.pointsDelta,
+        item.date
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return haystack.includes(query);
+    });
+
+    if (!filtered.length) {
+      container.innerHTML = `<div style="font-size:0.85rem;color:#94a3b8;">No matching history entries found.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered
+      .map((item) => {
+        const displayName = resolveDisplayName(item, identities);
+        const pastNames =
+          item.alderonId && identities[item.alderonId]
+            ? identities[item.alderonId].aliases.filter((n) => n !== displayName)
+            : [];
+        const nameLabel =
+          pastNames.length > 0 ? `${displayName} <span style="color:#94a3b8;font-size:0.78rem;">(was ${pastNames.join(", ")})</span>` : displayName;
+        const fmt = item.setFormat || defaultSetFormatForDivision(item.division);
+
+        return `
+          <div style="padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.2);font-size:0.84rem;display:grid;gap:4px;">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <strong style="color:#f8fafc;">${nameLabel} <span style="color:#38bdf8;font-weight:600;">[${item.alderonId}]</span> vs. ${item.opponent}</strong>
+              <span style="color:#fbbf24;font-weight:700;">${item.pointsDelta}</span>
+            </div>
+            <div style="color:#cbd5e1;display:flex;flex-wrap:wrap;gap:10px;">
+              <span><strong>Division:</strong> ${item.division} (${fmt})</span>
+              <span><strong>Dino:</strong> ${item.dino}</span>
+              <span><strong>Score:</strong> ${item.score}</span>
+              <span><strong>Result:</strong> ${item.result}</span>
+              <span style="color:#94a3b8;">${item.date}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  // 3. Interactive Dinosaur Cards with Per-Division Ranks & Fight Logs
+  function buildDivisionBreakdownHtml(playerName, playerData, logsByPlayer) {
+    const divisions = ["Land", "Aquatic", "Air"];
+    const entries = logsByPlayer[playerName] || [];
+
+    const rows = divisions
+      .map((div) => {
+        const d = (playerData && playerData[div]) || { points: 0, wins: 0, losses: 0 };
+        const pts = Number(d.points) || 0;
+        const wins = Number(d.wins) || 0;
+        const losses = Number(d.losses) || 0;
+        const rank = getRankForDivision(div, pts);
+        const divLogs = entries.filter((item) => item.division === div);
+        const badgeText =
+          divLogs.length > 0
+            ? divLogs.map((x) => `${x.delta} from ${div} (${x.setFormat || defaultSetFormatForDivision(div)})`).join(" · ")
+            : pts !== 0
+            ? `${pts >= 0 ? "+" : ""}${pts} pts · ${div} (${defaultSetFormatForDivision(div)})`
+            : `No ${div} points yet`;
+
+        return `
+          <div style="padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.8);border:1px solid rgba(148,163,184,0.18);margin-top:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="color:#f8fafc;">${div} (${rank})</strong>
+              <span style="color:#38bdf8;font-weight:700;">${pts} pts · ${wins}W-${losses}L</span>
+            </div>
+            <div style="color:#cbd5e1;font-size:0.8rem;margin-top:3px;">${badgeText}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const logList = entries.length
+      ? entries
+          .map(
+            (item) =>
+              `<div style="font-size:0.8rem;color:#e2e8f0;padding:4px 0;border-bottom:1px dashed rgba(148,163,184,0.15);">
+                <strong style="color:#fbbf24;">[${item.division} · ${item.setFormat || defaultSetFormatForDivision(item.division)}]</strong> ${item.delta} — ${item.note} <span style="color:#94a3b8;">(${item.time})</span>
+              </div>`
+          )
+          .join("")
+      : `<div style="font-size:0.8rem;color:#94a3b8;margin-top:6px;">No individual fight logs saved yet.</div>`;
+
+    return `
+      <div class="rogue-div-drawer" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.2);">
+        ${rows}
+        <div style="margin-top:8px;">
+          <div style="font-size:0.78rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Division Fight Log</div>
+          ${logList}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderInteractiveCards() {
+    const records = loadJson(RECORDS_KEY, {});
+    const logs = loadJson(LOGS_KEY, {});
+    const cards = document.querySelectorAll("[data-dino-card], .dino-card, .fighter-card");
+
+    cards.forEach((card) => {
+      const text = card.textContent || "";
+      const nameMatch = text.match(/#\d+\s+([A-Za-z0-9_]+)/);
+      const playerName = card.dataset.playerName || (nameMatch ? nameMatch[1] : null);
+      if (!playerName) return;
+
+      if (card.dataset.rogueEnhanced === "1") {
+        const existingDrawer = card.querySelector(".rogue-div-drawer");
+        if (existingDrawer) {
+          existingDrawer.outerHTML = buildDivisionBreakdownHtml(playerName, records[playerName], logs);
+          const freshDrawer = card.querySelector(".rogue-div-drawer");
+          if (card.dataset.open === "1" && freshDrawer) freshDrawer.style.display = "block";
+        }
+        return;
+      }
+
+      card.dataset.playerName = playerName;
+      card.dataset.rogueEnhanced = "1";
+      card.style.cursor = "pointer";
+
+      const pData = records[playerName] || {
+        Land: { points: 0, wins: 0, losses: 0 },
+        Aquatic: { points: 0, wins: 0, losses: 0 },
+        Air: { points: 0, wins: 0, losses: 0 }
+      };
+
+      const summaryLine = document.createElement("div");
+      summaryLine.style.cssText = "margin-top:6px;font-size:0.8rem;color:#94a3b8;display:flex;flex-wrap:wrap;gap:8px;";
+      summaryLine.innerHTML = `
+        <span>Land: <strong style="color:#e2e8f0;">${pData.Land.points}</strong> (${getRankForDivision("Land", pData.Land.points)})</span>
+        <span>·</span>
+        <span>Aquatic: <strong style="color:#38bdf8;">${pData.Aquatic.points}</strong> (${getRankForDivision("Aquatic", pData.Aquatic.points)})</span>
+        <span>·</span>
+        <span>Air: <strong style="color:#e2e8f0;">${pData.Air.points}</strong> (${getRankForDivision("Air", pData.Air.points)})</span>
+        <span style="margin-left:auto;color:#fbbf24;font-weight:600;">Tap for logs ▾</span>
+      `;
+      card.appendChild(summaryLine);
+
+      const drawerWrapper = document.createElement("div");
+      drawerWrapper.innerHTML = buildDivisionBreakdownHtml(playerName, pData, logs);
+      card.appendChild(drawerWrapper.firstElementChild);
+
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button, a, input, select")) return;
+        const drawer = card.querySelector(".rogue-div-drawer");
+        if (!drawer) return;
+        const isOpen = drawer.style.display === "block";
+        drawer.style.display = isOpen ? "none" : "block";
+        card.dataset.open = isOpen ? "0" : "1";
+      });
+    });
+  }
+
+  async function refreshAll() {
+    try {
+      const res = await fetch(LIVE_URL, { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          saveJson(RECORDS_KEY, data);
+        }
+      }
+    } catch (_) {}
+    injectSetFormatSelector();
+    renderInteractiveCards();
+    renderEnhancedHistory();
+  }
+
+  window.renderRogueInteractiveCards = renderInteractiveCards;
+  window.renderRogueEnhancedHistory = renderEnhancedHistory;
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", refreshAll);
+  } else {
+    refreshAll();
+  }
+  document.addEventListener("change", renderEnhancedHistory);
+  document.addEventListener("input", renderEnhancedHistory);
+  setInterval(refreshAll, 15000);
+})();
 
   renderRoster();
   renderLeaderboard();
