@@ -4403,6 +4403,116 @@ function record5v5TdmMatch(matchData, state) {
       buildRows();
       renderBoard();
     })();
+      (function enableOneClickAlderonCopy() {
+    window.copyAlderonId = function(idValue) {
+      const cleanId = String(idValue || "").trim();
+      if (!cleanId) return;
+
+      const onSuccess = () => {
+        if (typeof showToast === "function") {
+          showToast(`Copied Alderon ID: ${cleanId}`);
+        }
+      };
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(cleanId).then(onSuccess).catch(() => {
+          fallbackCopy(cleanId, onSuccess);
+        });
+      } else {
+        fallbackCopy(cleanId, onSuccess);
+      }
+    };
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+        cb();
+      } catch (e) {
+        if (typeof showToast === "function") showToast(`Alderon ID: ${text}`);
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    function attachCopyButtons() {
+      const rosterBody = document.getElementById("rosterBody");
+      if (rosterBody) {
+        rosterBody.querySelectorAll("tr").forEach(tr => {
+          const cells = tr.querySelectorAll("td");
+          const idCell = cells[1];
+          const codeEl = idCell ? idCell.querySelector("code") : null;
+          if (!idCell || !codeEl || idCell.querySelector(".copy-alderon-btn")) return;
+
+          const idText = (codeEl.textContent || "").trim();
+          if (!idText || idText === "—") return;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "copy-alderon-btn";
+          btn.textContent = "Copy";
+          btn.style.marginLeft = "0.4rem";
+          btn.style.padding = "0.15rem 0.5rem";
+          btn.style.fontSize = "0.74rem";
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            window.copyAlderonId(idText);
+          };
+          idCell.appendChild(btn);
+        });
+      }
+
+      const lbBody = document.getElementById("leaderboardBody");
+      if (lbBody) {
+        lbBody.querySelectorAll("code").forEach(codeEl => {
+          const parent = codeEl.parentElement;
+          if (!parent || parent.querySelector(".copy-alderon-btn")) return;
+          const idText = (codeEl.textContent || "").trim();
+          if (!idText || idText === "—") return;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "copy-alderon-btn";
+          btn.textContent = "Copy";
+          btn.style.marginLeft = "0.35rem";
+          btn.style.padding = "0.1rem 0.4rem";
+          btn.style.fontSize = "0.7rem";
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            window.copyAlderonId(idText);
+          };
+          parent.appendChild(btn);
+        });
+      }
+    }
+
+    if (typeof renderRoster === "function") {
+      const origRoster = renderRoster;
+      renderRoster = function(...args) {
+        const res = origRoster.apply(this, args);
+        attachCopyButtons();
+        return res;
+      };
+    }
+
+    if (typeof renderLeaderboard === "function") {
+      const origLb = renderLeaderboard;
+      renderLeaderboard = function(...args) {
+        const res = origLb.apply(this, args);
+        attachCopyButtons();
+        return res;
+      };
+    }
+
+    attachCopyButtons();
+  })();
+
   </script>
   </section>
   
