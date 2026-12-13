@@ -17,7 +17,16 @@
       "tie": false
     }
   ],
-  "adjustments": [],
+  "adjustments": [
+    {
+      "id": "adj-1797189761316",
+      "date": "2026-12-13",
+      "player": "Cowgirl",
+      "delta": 5,
+      "division": "Air",
+      "reason": "Win logged by Cowgirl"
+    }
+  ],
   "fighters": [
     {
       "name": "Glocketokounmpo",
@@ -42,6 +51,11 @@
     {
       "name": "MayrigoldFox48",
       "alderonId": "013-712-753",
+      "note": ""
+    },
+    {
+      "name": "Cowgirl",
+      "alderonId": "",
       "note": ""
     }
   ]
