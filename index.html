@@ -2567,6 +2567,58 @@
   if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
   if (typeof renderLeaderboard === "function") renderLeaderboard();
 })();
+(function initLiveSyncBridge() {
+  // Paste your Firebase Realtime Database URL (ending in /standings.json) or backend endpoint here:
+  const LIVE_DATA_URL = "";
+  const POLL_INTERVAL_MS = 15000;
+
+  async function pullLiveStandings() {
+    if (!LIVE_DATA_URL) return null;
+    try {
+      const res = await fetch(LIVE_DATA_URL, { cache: "no-store" });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && typeof data === "object") {
+        localStorage.setItem("rogue_site_arena_records_v1", JSON.stringify(data));
+        // Re-render the on-page Arena Match Logger board if present
+        const boardEl = document.getElementById("arena-records-board");
+        if (boardEl) {
+          const entries = Object.entries(data);
+          boardEl.innerHTML = entries.length
+            ? entries
+                .map(([name, arenas]) => {
+                  const land = arenas.Land || { points: 0, wins: 0 };
+                  const aquatic = arenas.Aquatic || { points: 0, wins: 0 };
+                  const air = arenas.Air || { points: 0, wins: 0 };
+                  return `
+                    <div style="padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.2);font-size:0.85rem;">
+                      <div style="font-weight:700;color:#f8fafc;margin-bottom:4px;">${name}</div>
+                      <div style="display:flex;flex-wrap:wrap;gap:12px;color:#cbd5e1;">
+                        <span><strong>Land:</strong> ${land.points} pts (${land.wins}W)</span>
+                        <span><strong>Aquatic:</strong> ${aquatic.points} pts (${aquatic.wins}W)</span>
+                        <span><strong>Air:</strong> ${air.points} pts (${air.wins}W)</span>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")
+            : `<p style="margin:0;color:#94a3b8;font-size:0.875rem;">No arena matches logged yet.</p>`;
+        }
+        return data;
+      }
+    } catch (_) {
+      // Fall back to cached localStorage data if offline
+    }
+    return null;
+  }
+
+  window.pullRogueLiveStandings = pullLiveStandings;
+
+  if (LIVE_DATA_URL) {
+    pullLiveStandings();
+    setInterval(pullLiveStandings, POLL_INTERVAL_MS);
+  }
+})();
 
   renderRoster();
   renderLeaderboard();
