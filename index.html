@@ -3638,5 +3638,178 @@ function record5v5TdmMatch(matchData, state) {
   updateCalc();
   renderRanks();
 </script>
+  <section id="tdm-5v5-logger" style="margin:24px auto;max-width:1180px;padding:20px;border:1px solid #263147;border-radius:12px;background:#131823;color:#e6edf7;">
+  <h2 style="margin:0 0 6px;">5v5 TDM Match Logger (75 Kills)</h2>
+  <p style="margin:0 0 14px;color:#8b9bb4;">Record a match and update the 5v5 leaderboard and overall player ranks.</p>
+
+  <form id="tdm-5v5-form">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px;">
+      <label>
+        Match ID
+        <input id="tdm-match-id" type="text" placeholder="tdm-75-001" required style="width:100%;margin-top:5px;padding:6px;background:#1a2130;border:1px solid #263147;color:#e6edf7;border-radius:6px;" />
+      </label>
+      <label>
+        Winning Side
+        <select id="tdm-winning-side" style="width:100%;margin-top:5px;padding:6px;background:#1a2130;border:1px solid #263147;color:#e6edf7;border-radius:6px;">
+          <option value="A">Side A</option>
+          <option value="B">Side B</option>
+        </select>
+      </label>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr>
+            <th style="text-align:left;padding:6px;">Side</th>
+            <th style="text-align:left;padding:6px;">Alderon ID</th>
+            <th style="text-align:left;padding:6px;">Name</th>
+            <th style="text-align:left;padding:6px;">Kills</th>
+            <th style="text-align:left;padding:6px;">MVP</th>
+            <th style="text-align:left;padding:6px;">Points Δ</th>
+            <th style="text-align:left;padding:6px;">Dinos Swapped</th>
+          </tr>
+        </thead>
+        <tbody id="tdm-player-rows"></tbody>
+      </table>
+    </div>
+
+    <button type="submit" style="margin-top:14px;padding:8px 14px;background:#ef4444;border:none;border-radius:8px;color:#fff;font-weight:700;cursor:pointer;">Log 5v5 Match</button>
+  </form>
+
+  <h3 style="margin:20px 0 8px;">5v5 TDM Leaderboard</h3>
+  <div id="tdm-5v5-board" style="display:grid;gap:8px;"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "rogue_championship_tracker_v1";
+      const rowsEl = document.getElementById("tdm-player-rows");
+      const boardEl = document.getElementById("tdm-5v5-board");
+      const formEl = document.getElementById("tdm-5v5-form");
+      const winSideEl = document.getElementById("tdm-winning-side");
+
+      function loadState() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveState(state) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function defaultPoints(side, winningSide, kills, isMvp) {
+        let pts = 0;
+        if (side === winningSide) pts += Number(kills) === 0 ? 5 : 15;
+        if (isMvp) pts += 5;
+        return pts;
+      }
+
+      function buildRows() {
+        rowsEl.innerHTML = "";
+        for (let i = 0; i < 10; i++) {
+          const side = i < 5 ? "A" : "B";
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td style="padding:6px;">
+              <select class="tdm-side" style="padding:5px;background:#1a2130;border:1px solid #263147;color:#e6edf7;border-radius:6px;">
+                <option value="A" ${side === "A" ? "selected" : ""}>Side A</option>
+                <option value="B" ${side === "B" ? "selected" : ""}>Side B</option>
+              </select>
+            </td>
+            <td style="padding:6px;"><input class="tdm-id" type="text" placeholder="Alderon ID" style="padding:5px;background:#1a2130;border:1px solid #263147;color:#e6edf7;border-radius:6px;" /></td>
+            <td style="padding:6px;"><input class="tdm-name" type="text" placeholder="Player Name" style="padding:5px;background:#1a2130;border:1px solid #263147;color:#e6edf7;border-radius:6px;" /></td>
+            <td style="padding:6px;"><input class="tdm-kills" type="number" min="0" value="0" style="width:65px;padding:5px;background:#1a2130;border:1px solid #263147;color:#e6edf7;border-radius:6px;" /></td>
+            <td style="padding:6px;text-align:center;"><input class="tdm-mvp" type="checkbox" /></td>
+            <td style="padding:6px;"><input class="tdm-points" type="number" value="0" style="width:75px;padding:5px;background:#1a2130;border:1px solid #263147;color:#e6edf7;border-radius:6px;" /></td>
+            <td style="padding:6px;"><input class="tdm-dinos" type="text" placeholder="e.g. Tylo, Sarco" style="padding:5px;background:#1a2130;border:1px solid #263147;color:#e6edf7;border-radius:6px;" /></td>
+          `;
+          rowsEl.appendChild(tr);
+        }
+        syncDefaults();
+      }
+
+      function syncDefaults() {
+        const winSide = winSideEl.value;
+        rowsEl.querySelectorAll("tr").forEach((tr) => {
+          const side = tr.querySelector(".tdm-side").value;
+          const kills = Number(tr.querySelector(".tdm-kills").value || 0);
+          const isMvp = tr.querySelector(".tdm-mvp").checked;
+          tr.querySelector(".tdm-points").value = defaultPoints(side, winSide, kills, isMvp);
+        });
+      }
+
+      function renderBoard() {
+        const state = loadState();
+        const lb = state.leaderboard5v5 || {};
+        const entries = Object.values(lb).sort((a, b) => (b.tdmPoints || 0) - (a.tdmPoints || 0));
+        if (!entries.length) {
+          boardEl.innerHTML = `<p style="color:#8b9bb4;margin:0;">No 5v5 TDM matches logged yet.</p>`;
+          return;
+        }
+        boardEl.innerHTML = entries.map((p, idx) => {
+          const totalRankPts = state.players?.[p.alderonId]?.rankPoints ?? 0;
+          const dinos = Object.entries(p.dinoCounts || {}).map(([d, c]) => `${d} (${c})`).join(", ") || "None";
+          return `
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:10px;border:1px solid #263147;border-radius:8px;background:#1a2130;">
+              <strong>#${idx + 1} ${p.name} (${p.alderonId})</strong>
+              <span>${p.wins || 0}W-${p.losses || 0}L · ${p.mvps || 0} MVP · 5v5: ${p.tdmPoints || 0} pts · Rank Total: ${totalRankPts} pts · Dinos: ${dinos}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      rowsEl.addEventListener("input", (e) => {
+        if (e.target.matches(".tdm-kills, .tdm-mvp")) syncDefaults();
+      });
+      rowsEl.addEventListener("change", (e) => {
+        if (e.target.matches(".tdm-side, .tdm-mvp")) syncDefaults();
+      });
+      winSideEl.addEventListener("change", syncDefaults);
+
+      formEl.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const players = [];
+        rowsEl.querySelectorAll("tr").forEach((tr) => {
+          const alderonId = tr.querySelector(".tdm-id").value.trim();
+          if (!alderonId) return;
+          players.push({
+            alderonId,
+            name: tr.querySelector(".tdm-name").value.trim() || alderonId,
+            side: tr.querySelector(".tdm-side").value,
+            kills: Number(tr.querySelector(".tdm-kills").value || 0),
+            isMvp: tr.querySelector(".tdm-mvp").checked,
+            pointsDelta: Number(tr.querySelector(".tdm-points").value || 0),
+            dinosSwapped: tr.querySelector(".tdm-dinos").value.split(",").map((s) => s.trim()).filter(Boolean)
+          });
+        });
+
+        const matchData = {
+          matchId: document.getElementById("tdm-match-id").value.trim(),
+          mode: "5v5",
+          subMode: "Team Deathmatch",
+          targetKills: 75,
+          winningSide: winSideEl.value,
+          players
+        };
+
+        let state = loadState();
+        if (typeof record5v5TdmMatch === "function") {
+          state = record5v5TdmMatch(matchData, state);
+        }
+        saveState(state);
+        renderBoard();
+        formEl.reset();
+        buildRows();
+      });
+
+      buildRows();
+      renderBoard();
+    })();
+  </script>
+  </section>
+  
 </body>
 </html>
