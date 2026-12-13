@@ -2206,6 +2206,73 @@
   if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
   if (typeof renderLeaderboard === "function") renderLeaderboard();
 })();
+(function initAquaticRankingsStyled() {
+  const aquaticRanks = [
+    { name: "Quartz", points: "0 – 99 Points", color: "#e2e8f0" },
+    { name: "Amethyst", points: "100 – 199 Points", color: "#c084fc" },
+    { name: "Topaz", points: "200 – 299 Points", color: "#fbbf24" },
+    { name: "Malachite", points: "300 – 399 Points", color: "#34d399" },
+    { name: "Sapphire", points: "400 – 499 Points", color: "#38bdf8" },
+    { name: "Emerald", points: "500 – 599 Points", color: "#10b981" },
+    { name: "Ruby", points: "600 – 699 Points", color: "#fb7185" },
+    { name: "Diamond", points: "700 – 799 Points", color: "#67e8f9" },
+    { name: "Opal", points: "600+ Points", color: "#f472b6" }
+  ];
+
+  window.AQUATIC_RANKS = aquaticRanks.map((r) => r.name);
+  window.AQUATIC_RANK_TIERS = aquaticRanks;
+
+  const mountTarget =
+    document.getElementById("aquaticRankingsSection") ||
+    document.getElementById("airRankingsSection") ||
+    document.getElementById("rankLadder") ||
+    document.querySelector("main") ||
+    document.body;
+
+  if (mountTarget) {
+    let section = document.getElementById("aquaticRankingsSection");
+    if (!section) {
+      section = document.createElement("section");
+      section.id = "aquaticRankingsSection";
+      mountTarget.appendChild(section);
+    }
+
+    section.style.position = "relative";
+    section.style.overflow = "hidden";
+    section.style.marginTop = "24px";
+    section.style.padding = "20px";
+    section.style.borderRadius = "14px";
+    section.style.background = "rgba(8, 25, 44, 0.9)";
+    section.style.border = "1px solid rgba(56, 189, 248, 0.25)";
+
+    section.innerHTML = `
+      <svg aria-hidden="true" viewBox="0 0 260 150" style="position:absolute;right:-14px;bottom:-10px;width:230px;height:135px;opacity:0.1;pointer-events:none;fill:#38bdf8;">
+        <path d="M10 92C45 64 82 64 118 90C154 116 194 114 248 76V138H10V92Z"/>
+        <path d="M10 56C48 28 86 30 122 56C158 82 198 78 248 42V66C198 102 156 106 118 78C82 52 46 52 10 78V56Z"/>
+      </svg>
+      <div style="position:relative;z-index:1;">
+        <h2 style="margin:0 0 12px 0;font-size:1.25rem;font-weight:800;color:#e0f2fe;">Aquatic Rankings</h2>
+        <ol style="margin:0;padding-left:20px;display:grid;gap:8px;">
+          ${aquaticRanks
+            .map(
+              (tier) => `
+            <li style="color:${tier.color};font-weight:700;">
+              <span>${tier.name}</span>
+              <span style="color:#bae6fd;font-weight:500;"> — ${tier.points}</span>
+            </li>
+          `
+            )
+            .join("")}
+        </ol>
+      </div>
+    `;
+  }
+
+  if (typeof renderClasses === "function") renderClasses();
+  if (typeof initTrackerSelectors === "function") initTrackerSelectors();
+  if (typeof renderPerDinoBoards === "function") renderPerDinoBoards();
+  if (typeof renderLeaderboard === "function") renderLeaderboard();
+})();
   
   renderRoster();
   renderLeaderboard();
