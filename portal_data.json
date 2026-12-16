@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1797458149030",
+      "date": "2026-12-16",
+      "player": "Cowgirl",
+      "delta": 5,
+      "division": "Air",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Win logged by Cowgirl"
+    },
+    {
       "id": "adj-1797458014626",
       "date": "2026-12-16",
       "player": "Cowgirl",
