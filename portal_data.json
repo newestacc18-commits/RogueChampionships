@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1797458014626",
+      "date": "2026-12-16",
+      "player": "Cowgirl",
+      "delta": -5,
+      "division": "Air",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Loss logged by Cowgirl"
+    },
+    {
       "id": "adj-1797190442974",
       "date": "2026-12-13",
       "player": "\ud835\udfd7\u1d00\u1d0d",
@@ -112,7 +123,8 @@
     {
       "name": "Cowgirl",
       "alderonId": "",
-      "note": ""
+      "note": "",
+      "division": "Air"
     },
     {
       "name": "BIGJuice",
