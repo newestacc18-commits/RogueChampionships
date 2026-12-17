@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1797551034971",
+      "date": "2026-12-17",
+      "player": "Whitewolfluna",
+      "delta": -5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Loss logged by Disobedient"
+    },
+    {
       "id": "adj-1797551016142",
       "date": "2026-12-17",
       "player": "~nanashi",
@@ -183,7 +194,8 @@
     {
       "name": "whitewolfluna",
       "alderonId": "799-982-049",
-      "note": ""
+      "note": "",
+      "division": "Land"
     },
     {
       "name": "~nanashi",
