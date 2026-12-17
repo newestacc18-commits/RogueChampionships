@@ -421,7 +421,6 @@
   </div>
   <div class="top-actions">
     <button class="primary" onclick="copyDiscordRules()">Copy Discord Rules &amp; Classes</button>
-    <button onclick="copyDiscordLeaderboard()">Copy Discord Leaderboard</button>
   </div>
 </header>
 
@@ -497,6 +496,7 @@
           <p class="sub" style="margin-bottom:0;">Compare overall points and Land, Aquatic, and Air rank ladders; filter by weight class or dinosaur.</p>
         </div>
         <div id="backupControls" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" onclick="copyDiscordStandings(this)">Copy Discord Standings</button>
           <button onclick="exportJSON()">Export JSON</button>
           <button onclick="document.getElementById('importFile').click()">Import JSON</button>
           <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
@@ -1455,20 +1455,75 @@
     navigator.clipboard.writeText(md).then(() => showToast("Copied Discord Rules & Classes to clipboard!"));
   }
 
-  function copyDiscordLeaderboard() {
+  function copyDiscordStandings(button) {
     const list = computeStandings();
-    let md = `# 🏆 ROGUE CHAMPIONSHIP LEADERBOARD\n\n`;
+    const filterLabel = lbMode === "overall"
+      ? "Overall Standings"
+      : (document.getElementById("lbFilterSelect")?.selectedOptions[0]?.textContent || lbMode);
+    let md = `# 🏆 ROGUE CHAMPIONSHIP STANDINGS\n_${filterLabel}_\n\n`;
     if (!list.length) {
       md += `_No sets logged yet._\n`;
     } else {
-      list.slice(0, 20).forEach((p, i) => {
-        const ranks = DIVISIONS.map(division =>
-          `${division}: ${getRankForDivision(division, p[DIVISION_FIELDS[division]])}`
-        ).join(" · ");
-        md += `**#${i + 1} ${p.name}** — \`${p.points} total pts\` (${ranks}; ${p.setsW}W–${p.setsL}L)\n`;
+      list.forEach((p, i) => {
+        const fighter = (state.fighters || []).find(entry =>
+          String(entry.name || "").toLowerCase() === p.name.toLowerCase()
+        );
+        const profile = (fighter && state.players?.[fighter.alderonId]) ||
+          Object.values(state.players || {}).find(entry =>
+            String(entry.name || "").toLowerCase() === p.name.toLowerCase()
+          );
+        const alderonId = fighter?.alderonId || profile?.alderonId || p.alderonId;
+        const totalPoints = Number(profile?.totalPoints ?? p.points) || 0;
+        const ranks = DIVISIONS.map(division => {
+          const points = Number(profile?.[DIVISION_FIELDS[division]] ?? p[DIVISION_FIELDS[division]]) || 0;
+          return `${division}: ${getRank(points, division).name} (${points} pts)`;
+        }).join(" · ");
+        const idLabel = alderonId ? ` (Alderon ID: \`${alderonId}\`)` : "";
+        md += `**#${i + 1}. ${p.name}**${idLabel} — **${totalPoints} pts**\n${ranks}\n\n`;
       });
     }
-    navigator.clipboard.writeText(md).then(() => showToast("Copied Discord Leaderboard to clipboard!"));
+    copyDiscordText(md, button);
+  }
+
+  async function copyDiscordText(text, button) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          copyDiscordTextWithTextarea(text);
+        }
+      } else {
+        copyDiscordTextWithTextarea(text);
+      }
+      if (button) {
+        button.dataset.copyDefaultLabel ||= button.textContent;
+        button.textContent = "Copied!";
+        clearTimeout(button.copyResetTimer);
+        button.copyResetTimer = setTimeout(() => {
+          if (button.isConnected) button.textContent = button.dataset.copyDefaultLabel || "Copy for Discord";
+        }, 1800);
+      }
+      showToast("Copied!");
+    } catch (error) {
+      console.error("Could not copy Discord text:", error);
+      showToast("Unable to copy. Please try again.");
+    }
+  }
+
+  function copyDiscordTextWithTextarea(text) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      if (!document.execCommand("copy")) throw new Error("Clipboard copy command was rejected.");
+    } finally {
+      textarea.remove();
+    }
   }
 
   function exportJSON() {
@@ -2384,7 +2439,7 @@
     const rows = [];
     const matchedSets = [];
 
-    (state.matches || []).forEach(m => {
+    (state.matches || []).forEach((m, matchIndex) => {
       const wLower = (m.winner || "").toLowerCase();
       const lLower = (m.loser || "").toLowerCase();
       if (selectedFighter && wLower !== selectedFighter && lLower !== selectedFighter) return;
@@ -2406,13 +2461,16 @@
           <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser} (${m.loserDino})</td>
           <td>${m.winRounds} – ${m.lossRounds}</td>
           <td><span class="pts-pos">+${m.winDelta}</span> / <span class="${m.lossDelta >= 0 ? "pts-pos" : "pts-neg"}">${m.lossDelta >= 0 ? "+" + m.lossDelta : m.lossDelta}</span></td>
-          <td><button type="button" style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('match', '${m.id}')">Undo</button></td>
+          <td>
+            <button type="button" data-copy-entry-type="match" data-copy-entry-index="${matchIndex}" style="padding:0.25rem 0.6rem; font-size:0.78rem; margin-right:0.25rem;">Copy for Discord</button>
+            <button type="button" style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('match', '${m.id}')">Undo</button>
+          </td>
         </tr>
       `);
     });
 
     if (!hasVsPair) {
-      (state.adjustments || []).forEach(a => {
+      (state.adjustments || []).forEach((a, adjustmentIndex) => {
         const pLower = (a.player || "").toLowerCase();
         if (selectedFighter && pLower !== selectedFighter) return;
 
@@ -2426,7 +2484,10 @@
             <td><strong>${a.player}</strong> — ${a.reason}</td>
             <td>—</td>
             <td><span class="${a.delta >= 0 ? "pts-pos" : "pts-neg"}">${a.delta >= 0 ? "+" + a.delta : a.delta} pts</span></td>
-            <td><button type="button" style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('adj', '${a.id}')">Undo</button></td>
+            <td>
+              <button type="button" data-copy-entry-type="adjustment" data-copy-entry-index="${adjustmentIndex}" style="padding:0.25rem 0.6rem; font-size:0.78rem; margin-right:0.25rem;">Copy for Discord</button>
+              <button type="button" style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('adj', '${a.id}')">Undo</button>
+            </td>
           </tr>
         `);
       });
@@ -2463,6 +2524,47 @@
       ? rows.join("")
       : `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:1.25rem;">No matching history entries found.</td></tr>`;
   };
+
+  function formatDiscordHistoryEntry(type, entry) {
+    if (type === "match") {
+      const modeLabel = CHAMPIONSHIP_MODES.find(mode => mode.id === (entry.gameMode || "10-round-set"))?.label;
+      const winnerDino = entry.winnerDino ? ` (${entry.winnerDino})` : "";
+      const loserDino = entry.loserDino ? ` (${entry.loserDino})` : "";
+      const lines = [
+        `## 🏆 Match — ${entry.date || "Date not recorded"}`,
+        `**Division / Class:** ${entry.division || "—"} · ${entry.weightClass || "—"}${modeLabel ? ` (${modeLabel})` : ""}`,
+        `**Fighters:** ${entry.winner || "—"}${winnerDino} def. ${entry.loser || "—"}${loserDino}`,
+        `**Score:** ${entry.winRounds ?? "—"}–${entry.lossRounds ?? "—"} rounds`,
+        `**Point change:** ${entry.winner || "Winner"} ${Number(entry.winDelta) >= 0 ? "+" : ""}${Number(entry.winDelta) || 0} pts · ${entry.loser || "Opponent"} ${Number(entry.lossDelta) >= 0 ? "+" : ""}${Number(entry.lossDelta) || 0} pts`
+      ];
+      const notes = entry.notes || entry.reason;
+      if (notes) lines.push(`**Notes:** ${notes}`);
+      return lines.join("\n");
+    }
+
+    const lines = [
+      `## ⚖️ Point Adjustment — ${entry.date || "Date not recorded"}`,
+      `**Fighter:** ${entry.player || "—"}`,
+      `**Division:** ${entry.division || "Land"}`,
+      `**Point change:** ${Number(entry.delta) >= 0 ? "+" : ""}${Number(entry.delta) || 0} pts`
+    ];
+    if (entry.dino) lines.push(`**Dinosaur:** ${entry.dino}`);
+    if (entry.reason) lines.push(`**Reason:** ${entry.reason}`);
+    return lines.join("\n");
+  }
+
+  document.getElementById("historyBody")?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-copy-entry-type]");
+    if (!button) return;
+    const type = button.dataset.copyEntryType;
+    const index = Number(button.dataset.copyEntryIndex);
+    const entry = type === "match" ? state.matches?.[index] : state.adjustments?.[index];
+    if (!entry || !["match", "adjustment"].includes(type)) {
+      showToast("This history entry is no longer available.");
+      return;
+    }
+    copyDiscordText(formatDiscordHistoryEntry(type, entry), button);
+  });
 
   // Full Backup & Restore including division points and registered players
   exportJSON = function() {
