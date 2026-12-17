@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1797551016142",
+      "date": "2026-12-17",
+      "player": "~nanashi",
+      "delta": 5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Win logged by Disobedient"
+    },
+    {
       "id": "adj-1797458626346",
       "date": "2026-12-16",
       "player": "Cowgirl",
@@ -173,6 +184,12 @@
       "name": "whitewolfluna",
       "alderonId": "799-982-049",
       "note": ""
+    },
+    {
+      "name": "~nanashi",
+      "alderonId": "",
+      "note": "",
+      "division": "Land"
     }
   ]
 }
