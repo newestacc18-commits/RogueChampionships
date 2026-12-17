@@ -267,6 +267,25 @@
       font-weight: 600;
     }
     .field input, .field select { width: 100%; }
+    .fighter-lookup-status {
+      margin-top: 0.45rem;
+      padding: 0.55rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .fighter-lookup-status.warning {
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .fighter-lookup-status button {
+      display: block;
+      margin: 0.45rem 0 0;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.78rem;
+    }
 
     .sub-tabs {
       display: flex;
@@ -1511,6 +1530,7 @@
         <div class="field">
           <label>Alderon ID</label>
           <input type="text" id="regAlderonId" placeholder="e.g. 123-456-789" />
+          <div id="fighterLookupStatus" class="fighter-lookup-status" role="status" aria-live="polite" hidden></div>
         </div>
         <div class="field">
           <label>Preferred Division</label>
@@ -1553,7 +1573,147 @@
       </div>
     `;
     tracker.insertBefore(panel, tracker.firstChild);
+    document.getElementById("regFighterName").addEventListener("input", updateFighterLookupStatus);
+    document.getElementById("regAlderonId").addEventListener("input", updateFighterLookupStatus);
   })();
+
+  function normalizeFighterIdentity(value) {
+    return String(value || "").trim().toLowerCase();
+  }
+
+  function findPlayerProfileById(alderonId) {
+    const normalizedId = normalizeFighterIdentity(alderonId);
+    if (!normalizedId) return null;
+    const entry = Object.entries(state.players || {}).find(([key, player]) =>
+      normalizeFighterIdentity(player?.alderonId || key) === normalizedId
+    );
+    return entry ? { key: entry[0], profile: entry[1] } : null;
+  }
+
+  function findFighterById(alderonId) {
+    const normalizedId = normalizeFighterIdentity(alderonId);
+    return state.fighters.find(fighter =>
+      normalizeFighterIdentity(fighter.alderonId) === normalizedId
+    ) || null;
+  }
+
+  function findExistingFighterByName(name, alderonId = "") {
+    const normalizedName = normalizeFighterIdentity(name);
+    if (!normalizedName) return null;
+    const normalizedId = normalizeFighterIdentity(alderonId);
+    const fighter = state.fighters.find(entry =>
+      normalizeFighterIdentity(entry.name) === normalizedName &&
+      normalizeFighterIdentity(entry.alderonId) !== normalizedId
+    );
+    if (fighter) return { alderonId: fighter.alderonId, name: fighter.name, fighter };
+    const playerEntry = Object.entries(state.players || {}).find(([key, player]) =>
+      normalizeFighterIdentity(player?.name) === normalizedName &&
+      normalizeFighterIdentity(player?.alderonId || key) !== normalizedId
+    );
+    return playerEntry
+      ? {
+          alderonId: playerEntry[1]?.alderonId || playerEntry[0],
+          name: playerEntry[1]?.name || normalizedName,
+          player: playerEntry[1]
+        }
+      : null;
+  }
+
+  function setFighterLookupStatus(message = "", warning = false, existing = null) {
+    const status = document.getElementById("fighterLookupStatus");
+    if (!status) return;
+    status.replaceChildren();
+    status.hidden = !message;
+    status.className = `fighter-lookup-status${warning ? " warning" : ""}`;
+    if (!message) return;
+    const text = document.createElement("span");
+    text.textContent = message;
+    status.appendChild(text);
+    if (existing) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Use Existing Profile";
+      button.addEventListener("click", () => loadExistingFighterProfile(existing));
+      status.appendChild(button);
+    }
+  }
+
+  function updateFighterLookupStatus() {
+    const alderonId = document.getElementById("regAlderonId")?.value || "";
+    const name = document.getElementById("regFighterName")?.value || "";
+    const existingFighter = findFighterById(alderonId);
+    const existingPlayer = findPlayerProfileById(alderonId);
+    const existingName = existingFighter?.name || existingPlayer?.profile?.name || "";
+    if (existingName && normalizeFighterIdentity(existingName) !== normalizeFighterIdentity(name)) {
+      setFighterLookupStatus(
+        `This Alderon ID is already registered under "${existingName}".`,
+        true,
+        { fighter: existingFighter, player: existingPlayer?.profile, alderonId: existingFighter?.alderonId || existingPlayer?.profile?.alderonId || existingPlayer?.key }
+      );
+      return;
+    }
+
+    const nameMatch = findExistingFighterByName(name, alderonId);
+    if (nameMatch && normalizeFighterIdentity(nameMatch.alderonId) !== normalizeFighterIdentity(alderonId)) {
+      setFighterLookupStatus(
+        `"${nameMatch.name}" is registered with Alderon ID ${nameMatch.alderonId}; confirm the ID mismatch before saving.`,
+        true
+      );
+      return;
+    }
+    setFighterLookupStatus();
+  }
+
+  function loadExistingFighterProfile(existing) {
+    const fighter = existing.fighter || findFighterById(existing.alderonId);
+    const player = existing.player || findPlayerProfileById(existing.alderonId)?.profile || {};
+    const alderonId = fighter?.alderonId || player.alderonId || existing.alderonId;
+    editingFighterId = fighter ? String(fighter.alderonId) : null;
+    document.getElementById("regFighterName").value = fighter?.name || player.name || "";
+    document.getElementById("regAlderonId").value = alderonId || "";
+    document.getElementById("regFighterDivision").value = fighter?.preferredDivision || "Land";
+    document.getElementById("regFighterWins").value = Number(fighter?.wins) || 0;
+    document.getElementById("regFighterLosses").value = Number(fighter?.losses) || 0;
+    document.getElementById("regFighterNote").value = fighter?.note || "";
+    document.getElementById("saveFighterButton").textContent = fighter ? "Update Fighter" : "Save Fighter";
+    document.getElementById("cancelEditFighter").style.display = fighter ? "block" : "none";
+    updateFighterLookupStatus();
+    document.getElementById("regFighterName").focus();
+  }
+
+  function mergePlayerProfiles(targetId, sourceIds, name) {
+    const normalizedIds = new Set(sourceIds.map(normalizeFighterIdentity).filter(Boolean));
+    normalizedIds.add(normalizeFighterIdentity(targetId));
+    const groups = new Map();
+    Object.entries(state.players || {}).forEach(([key, profile]) => {
+      const normalizedId = normalizeFighterIdentity(profile?.alderonId || key);
+      if (!normalizedIds.has(normalizedId)) return;
+      if (!groups.has(normalizedId)) groups.set(normalizedId, []);
+      groups.get(normalizedId).push(profile || {});
+    });
+
+    const mergedProfiles = [...groups.values()].map(profiles => {
+      const profile = Object.assign({}, ...profiles);
+      ["landPoints", "aquaticPoints", "airPoints", "totalPoints"].forEach(field => {
+        profile[field] = Math.max(0, ...profiles.map(entry => Number(entry[field]) || 0));
+      });
+      profile.rankPoints = Math.max(...profiles.map(entry => Number(entry.rankPoints) || 0));
+      return profile;
+    });
+    const merged = Object.assign({}, ...mergedProfiles);
+    ["landPoints", "aquaticPoints", "airPoints", "rankPoints"].forEach(field => {
+      merged[field] = mergedProfiles.reduce((total, profile) => total + (Number(profile[field]) || 0), 0);
+    });
+    const divisionTotal = merged.landPoints + merged.aquaticPoints + merged.airPoints;
+    merged.totalPoints = divisionTotal || mergedProfiles.reduce((total, profile) => total + (Number(profile.totalPoints) || 0), 0);
+    merged.alderonId = targetId;
+    merged.name = name;
+
+    Object.entries(state.players || {}).forEach(([key, profile]) => {
+      if (normalizedIds.has(normalizeFighterIdentity(profile?.alderonId || key))) delete state.players[key];
+    });
+    state.players[targetId] = merged;
+  }
 
   function registerFighter() {
     const name = document.getElementById("regFighterName").value.trim();
@@ -1569,44 +1729,60 @@
       return;
     }
 
-    const idx = editingFighterId
-      ? state.fighters.findIndex(f => String(f.alderonId) === editingFighterId)
-      : state.fighters.findIndex(f =>
-          String(f.alderonId || "").toLowerCase() === alderonId.toLowerCase() ||
-          String(f.name || "").toLowerCase() === name.toLowerCase()
-        );
-    const duplicate = state.fighters.find((fighter, fighterIdx) =>
-      fighterIdx !== idx && String(fighter.alderonId || "").toLowerCase() === alderonId.toLowerCase()
+    const matchingIdIndices = state.fighters.flatMap((fighter, index) =>
+      normalizeFighterIdentity(fighter.alderonId) === normalizeFighterIdentity(alderonId) ? [index] : []
     );
-    if (duplicate) {
-      showToast(`Alderon ID ${alderonId} is already registered.`);
+    const editingIdx = editingFighterId
+      ? state.fighters.findIndex(f => normalizeFighterIdentity(f.alderonId) === normalizeFighterIdentity(editingFighterId))
+      : -1;
+    const nameIdx = state.fighters.findIndex(f => normalizeFighterIdentity(f.name) === normalizeFighterIdentity(name));
+    const targetIdx = matchingIdIndices[0] ?? (editingIdx >= 0 ? editingIdx : nameIdx);
+    const nameMatch = findExistingFighterByName(name, alderonId);
+    if (nameMatch && normalizeFighterIdentity(nameMatch.alderonId) !== normalizeFighterIdentity(alderonId) &&
+        !window.confirm(`"${nameMatch.name}" is registered with Alderon ID ${nameMatch.alderonId}. Save this profile with the different ID ${alderonId}?`)) {
       return;
     }
 
-    const oldId = idx >= 0 ? String(state.fighters[idx].alderonId || "") : "";
-    const oldName = idx >= 0 ? String(state.fighters[idx].name || "") : "";
-    const entry = { name, alderonId, preferredDivision, wins, losses, note };
-
-    if (idx >= 0) {
-      state.fighters[idx] = entry;
-      state.matches.forEach(match => {
-        if (String(match.winner || "").toLowerCase() === oldName.toLowerCase()) match.winner = name;
-        if (String(match.loser || "").toLowerCase() === oldName.toLowerCase()) match.loser = name;
-      });
-      state.adjustments.forEach(adjustment => {
-        if (String(adjustment.playerId || "") === oldId) adjustment.playerId = alderonId;
-        if (String(adjustment.player || "").toLowerCase() === oldName.toLowerCase() ||
-            String(adjustment.playerId || "") === alderonId) adjustment.player = name;
-      });
-      if (oldId && oldId !== alderonId && state.players[oldId]) {
-        state.players[alderonId] = { ...state.players[oldId], alderonId, name };
-        delete state.players[oldId];
-      }
-      showToast(`Updated fighter profile for ${name}.`);
-    } else {
-      state.fighters.push(entry);
-      showToast(`Registered ${name} (${alderonId})`);
+    const mergeIndices = new Set(matchingIdIndices);
+    if (editingIdx >= 0) mergeIndices.add(editingIdx);
+    if (matchingIdIndices.length === 0 && targetIdx >= 0) mergeIndices.add(targetIdx);
+    const mergedFighters = [...mergeIndices].map(index => state.fighters[index]);
+    const mergedIds = mergedFighters.map(fighter => String(fighter.alderonId || "").trim());
+    if (nameMatch?.player && !mergedIds.some(id => normalizeFighterIdentity(id) === normalizeFighterIdentity(nameMatch.alderonId))) {
+      mergedIds.push(String(nameMatch.alderonId || "").trim());
     }
+    const matchingPlayer = findPlayerProfileById(alderonId);
+    const targetId = (matchingIdIndices.length ? state.fighters[matchingIdIndices[0]]?.alderonId : "") ||
+      matchingPlayer?.profile?.alderonId || matchingPlayer?.key || alderonId;
+    const entry = { name, alderonId, preferredDivision, wins, losses, note };
+    entry.alderonId = targetId;
+    const oldIdSet = new Set([...mergedIds, alderonId].map(normalizeFighterIdentity));
+    const oldNames = new Set(mergedFighters.map(fighter => normalizeFighterIdentity(fighter.name)).filter(Boolean));
+    Object.entries(state.players || {}).forEach(([key, profile]) => {
+      if (oldIdSet.has(normalizeFighterIdentity(profile?.alderonId || key)) && profile?.name) {
+        oldNames.add(normalizeFighterIdentity(profile.name));
+      }
+    });
+    const oldNameSet = oldNames;
+    state.matches.forEach(match => {
+      if (oldNameSet.has(normalizeFighterIdentity(match.winner))) match.winner = name;
+      if (oldNameSet.has(normalizeFighterIdentity(match.loser))) match.loser = name;
+    });
+    state.adjustments.forEach(adjustment => {
+      if (oldIdSet.has(normalizeFighterIdentity(adjustment.playerId))) adjustment.playerId = targetId;
+      if (oldNameSet.has(normalizeFighterIdentity(adjustment.player)) ||
+          normalizeFighterIdentity(adjustment.playerId) === normalizeFighterIdentity(targetId)) adjustment.player = name;
+    });
+    mergePlayerProfiles(targetId, [...mergedIds, alderonId], name);
+
+    const nextFighters = state.fighters.filter((_, index) => !mergeIndices.has(index));
+    if (targetIdx >= 0) {
+      const insertionIndex = state.fighters.slice(0, targetIdx).filter((_, index) => !mergeIndices.has(index)).length;
+      nextFighters.splice(insertionIndex, 0, entry);
+    } else {
+      nextFighters.push(entry);
+    }
+    state.fighters = nextFighters;
 
     editingFighterId = null;
     ensureStatePlayers();
@@ -1614,10 +1790,13 @@
     resetFighterForm();
     renderRoster();
     renderLeaderboard();
+    showToast(mergedFighters.length || matchingPlayer || nameMatch
+      ? `Updated fighter profile for ${name}; points and history were preserved.`
+      : `Registered ${name} (${targetId})`);
   }
 
   function editFighter(alderonId) {
-    const fighter = state.fighters.find(f => String(f.alderonId) === String(alderonId));
+    const fighter = findFighterById(alderonId);
     if (!fighter) return;
     editingFighterId = String(fighter.alderonId);
     document.getElementById("regFighterName").value = fighter.name || "";
@@ -1628,6 +1807,7 @@
     document.getElementById("regFighterNote").value = fighter.note || "";
     document.getElementById("saveFighterButton").textContent = "Update Fighter";
     document.getElementById("cancelEditFighter").style.display = "block";
+    updateFighterLookupStatus();
     document.getElementById("regFighterName").focus();
   }
 
@@ -1640,6 +1820,7 @@
     document.getElementById("regFighterNote").value = "";
     document.getElementById("saveFighterButton").textContent = "Save Fighter";
     document.getElementById("cancelEditFighter").style.display = "none";
+    setFighterLookupStatus();
   }
 
   function cancelEditFighter() {
