@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1797630170833",
+      "date": "2026-12-18",
+      "player": "\ud80c\udda9\u265b\ud80c\uddaa \ud835\udc0a\ud835\udc08\ud835\udc0d\ud835\udc06 \ud835\udc18\ud835\udc00\ud835\udc12\ud835\udc12 \ud80c\udda9\u265b\ud80c\uddaa",
+      "delta": -5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Loss logged by \ud80c\udda9\u265b\ud80c\uddaa \ud835\udc0a\ud835\udc08\ud835\udc0d\ud835\udc06 \ud835\udc18\ud835\udc00\ud835\udc12\ud835\udc12 \ud80c\udda9\u265b\ud80c\uddaa"
+    },
+    {
       "id": "adj-1797630138803",
       "date": "2026-12-18",
       "player": "Cowgirl",
@@ -423,6 +434,12 @@
       "name": "<@804415586284601406>",
       "alderonId": "927-056-218",
       "note": "land"
+    },
+    {
+      "name": "\ud80c\udda9\u265b\ud80c\uddaa \ud835\udc0a\ud835\udc08\ud835\udc0d\ud835\udc06 \ud835\udc18\ud835\udc00\ud835\udc12\ud835\udc12 \ud80c\udda9\u265b\ud80c\uddaa",
+      "alderonId": "",
+      "note": "",
+      "division": "Land"
     }
   ]
 }
