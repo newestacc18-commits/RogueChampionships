@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1797563204029",
+      "date": "2026-12-18",
+      "player": "Jurg",
+      "delta": -5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Loss logged by Disobedient"
+    },
+    {
       "id": "adj-1797563185844",
       "date": "2026-12-18",
       "player": "BIGJuice",
@@ -302,6 +313,12 @@
       "name": "Muto_spino",
       "alderonId": "531-019-249",
       "note": "land"
+    },
+    {
+      "name": "Jurg",
+      "alderonId": "",
+      "note": "",
+      "division": "Land"
     }
   ]
 }
