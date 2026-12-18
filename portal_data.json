@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1797630138803",
+      "date": "2026-12-18",
+      "player": "Cowgirl",
+      "delta": 5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Win logged by \ud80c\udda9\u265b\ud80c\uddaa \ud835\udc0a\ud835\udc08\ud835\udc0d\ud835\udc06 \ud835\udc18\ud835\udc00\ud835\udc12\ud835\udc12 \ud80c\udda9\u265b\ud80c\uddaa"
+    },
+    {
       "id": "adj-1797563360362",
       "date": "2026-12-18",
       "player": "Jurg",
@@ -366,7 +377,7 @@
       "name": "Cowgirl",
       "alderonId": "",
       "note": "",
-      "division": "Aquatic"
+      "division": "Land"
     },
     {
       "name": "BIGJuice",
