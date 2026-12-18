@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1797630229390",
+      "date": "2026-12-18",
+      "player": "\ud80c\udda9\u265b\ud80c\uddaa \ud835\udc0a\ud835\udc08\ud835\udc0d\ud835\udc06 \ud835\udc18\ud835\udc00\ud835\udc12\ud835\udc12 \ud80c\udda9\u265b\ud80c\uddaa",
+      "delta": 1,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "points by \ud80c\udda9\u265b\ud80c\uddaa \ud835\udc0a\ud835\udc08\ud835\udc0d\ud835\udc06 \ud835\udc18\ud835\udc00\ud835\udc12\ud835\udc12 \ud80c\udda9\u265b\ud80c\uddaa"
+    },
+    {
       "id": "adj-1797630208217",
       "date": "2026-12-18",
       "player": "Cowgirl",
