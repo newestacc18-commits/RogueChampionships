@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798252929086",
+      "date": "2026-12-26",
+      "player": "Ghost",
+      "delta": 5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Win logged by Cowgirl"
+    },
+    {
       "id": "adj-1798252854572",
       "date": "2026-12-26",
       "player": "\ud80c\udda9\u265b\ud80c\uddaa \ud835\udc0a\ud835\udc08\ud835\udc0d\ud835\udc06 \ud835\udc18\ud835\udc00\ud835\udc12\ud835\udc12 \ud80c\udda9\u265b\ud80c\uddaa",
@@ -541,6 +552,12 @@
     },
     {
       "name": "dinoboi247",
+      "alderonId": "",
+      "note": "",
+      "division": "Land"
+    },
+    {
+      "name": "Ghost",
       "alderonId": "",
       "note": "",
       "division": "Land"
