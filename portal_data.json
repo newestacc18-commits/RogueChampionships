@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798287735662",
+      "date": "2026-12-26",
+      "player": "Ghost",
+      "delta": 5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Win logged by Cowgirl"
+    },
+    {
       "id": "adj-1798287714239",
       "date": "2026-12-26",
       "player": "Miss Flora",
