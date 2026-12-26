@@ -19,6 +19,28 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798287901660",
+      "date": "2026-12-26",
+      "player": "dinoboi247",
+      "delta": -5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Loss logged by Cowgirl"
+    },
+    {
+      "id": "adj-1798287886754",
+      "date": "2026-12-26",
+      "player": "BIGJuice",
+      "delta": 5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Win logged by Cowgirl"
+    },
+    {
       "id": "adj-1798287866106",
       "date": "2026-12-26",
       "player": "dinoboi247",
