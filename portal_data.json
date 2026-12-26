@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798252960327",
+      "date": "2026-12-26",
+      "player": "BIGJuice",
+      "delta": -5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Loss logged by Cowgirl"
+    },
+    {
       "id": "adj-1798252929086",
       "date": "2026-12-26",
       "player": "Ghost",
