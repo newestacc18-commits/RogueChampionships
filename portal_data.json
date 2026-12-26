@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798287608018",
+      "date": "2026-12-26",
+      "player": "l\u028b\u03b1\u0273",
+      "delta": 1,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "points by Cowgirl"
+    },
+    {
       "id": "adj-1798287586540",
       "date": "2026-12-26",
       "player": "Miss Flora",
@@ -612,6 +623,12 @@
     },
     {
       "name": "Miss Flora",
+      "alderonId": "",
+      "note": "",
+      "division": "Land"
+    },
+    {
+      "name": "l\u028b\u03b1\u0273",
       "alderonId": "",
       "note": "",
       "division": "Land"
