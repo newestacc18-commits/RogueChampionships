@@ -478,6 +478,164 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
 </style>
 </head>
 <body>
+<style>
+button.pLink{padding:0;background:none;color:inherit;border:none;text-align:left;white-space:normal;overflow-wrap:anywhere;font:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ff777283}
+button.pLink:hover,button.pLink:focus-visible{color:#ff8984}
+#profilesBtn{margin-left:auto;font-size:13px;padding:8px 13px}
+#fighterPanel{color:#f4f7ff;background:#101622;border:1px solid #334055;border-radius:20px;margin:auto;padding:0;width:min(94vw,580px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 25px 100px #0009;overflow-wrap:anywhere}
+#fighterPanel::backdrop{background:#02060cdc;backdrop-filter:blur(5px)}
+body:has(#fighterPanel[open]){overflow:hidden}
+#fighterPanel .pBar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:#151c29;border-bottom:1px solid #2c384d}
+#fighterPanel .pBar span{font-size:11px;letter-spacing:2px;font-weight:800;color:#ff827b}
+#fighterPanel .pBar button{padding:6px 12px;font-size:16px}
+#profileBody{padding:18px;line-height:1.5;font-size:14px}
+#profileBody h2{margin:0;font-size:24px;line-height:1.25}
+#profileBody h3{margin:20px 0 8px;font-size:16px}
+#profileBody small{display:block;color:#b7c4d8;font-size:13px}
+#profileBody .pGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}
+#profileBody .pBlock{background:#1a2333;border:1px solid #2b374b;border-radius:12px;padding:11px;margin:7px 0}
+#profileBody .pGrid .pBlock{margin:0;padding:9px 4px;text-align:center;font-size:18px;font-weight:750;font-variant-numeric:tabular-nums}
+#profileBody .pGrid small{font-weight:500;font-size:11px}
+#profileBody .pChip{display:inline-block;padding:4px 9px;border:1px solid #68562f;background:#30281a;color:#ffda91;border-radius:8px;margin:3px 4px 2px 0;font-size:12px}
+#profileBody .pLine{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#profileBody .pLine b{flex-shrink:0}
+#profileBody .pWin{color:#6ce4ba}
+#profileBody .pLoss{color:#ff9089}
+#profileBody input{font-size:16px;min-width:0;width:100%;padding:10px;background:#171f2d;border:1px solid #354360;border-radius:9px;color:white;margin:8px 0}
+#profileBody select{font-size:16px;margin-bottom:6px}
+#profileBody button.pBlock{display:block;width:100%;text-align:left;font-size:15px}
+#profileBody .pBack{font-size:12px;padding:6px 10px;margin-bottom:14px}
+#profileBody .pBlock + .pBlock{margin-top:8px}
+</style>
+<dialog id="fighterPanel" aria-labelledby="pTitle">
+<div class="pBar"><span>ROGUE / FIGHTERS</span><button type="button" aria-label="Close profile" onclick="this.closest('dialog').close()">✕</button></div>
+<div id="profileBody"></div>
+</dialog>
+<script>
+const fighterUI=(()=>{
+  const panel=document.getElementById('fighterPanel'), body=document.getElementById('profileBody');
+  const node=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;return n};
+  const add=(parent,tag,text='',cls='')=>parent.appendChild(node(tag,text,cls));
+  const button=(label,fn,cls)=>{const n=node('button',label,cls);n.type='button';n.onclick=fn;return n};
+  const norm=s=>String(s||'').trim().toLowerCase();
+  const diff=n=>n>0?'+'+n:String(n);
+  const wl=r=>r.sets_won+'–'+r.sets_lost+' sets · '+r.rounds_won+'–'+r.rounds_lost+' rounds';
+  let profiles=[],current=null;
+  function searchBox(root,placeholder){
+    const input=add(root,'input');
+    input.type='search';input.placeholder=placeholder;input.setAttribute('aria-label',placeholder);
+    return input;
+  }
+  function start(title){
+    body.replaceChildren();panel.scrollTop=0;
+    const h=add(body,'h2',title);h.id='pTitle';h.tabIndex=-1;
+    if(!panel.open) panel.showModal();
+    h.focus({preventScroll:true});
+    return h;
+  }
+  panel.addEventListener('click',ev=>{
+    if(ev.target!==panel)return;
+    const r=panel.getBoundingClientRect();
+    if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)panel.close();
+  });
+  function directory(){
+    current=null;
+    start('Fighter directory');
+    const input=searchBox(body,'Find a fighter or Alderon ID');
+    const list=add(body,'div');
+    input.oninput=()=>{
+      list.replaceChildren();
+      for(const p of profiles.filter(p=>norm(p.name+' '+(p.alderonId||'')).includes(norm(input.value))).sort((a,b)=>a.name.localeCompare(b.name))){
+        const item=button(p.name,()=>open(p.id,p.name),'pBlock');
+        add(item,'small',p.sets?wl(p):'No ranked sets yet');list.append(item);
+      }
+      if(!list.children.length)add(list,'small',profiles.length?'No matching fighters.':'No profiles available yet.');
+    };
+    input.oninput();
+  }
+  function open(id,name){
+    const same=profiles.filter(x=>norm(x.name)===norm(name));
+    const p=profiles.find(x=>x.id===id)||(same.length===1?same[0]:null);
+    current=p?.id;
+    const h=start(p?.name||name);
+    h.before(button('‹ All fighters',directory,'pBack'));
+    if(!p){add(body,'small','No linked profile available for this name.');return}
+    add(body,'small',p.alderonId?'Alderon ID · '+p.alderonId:'Alderon ID not linked');
+    const grid=add(body,'div','','pGrid');
+    for(const [label,val] of [['Sets W–L',p.sets_won+'–'+p.sets_lost],['Rounds W–L',p.rounds_won+'–'+p.rounds_lost],['Round diff.',diff(p.round_diff)]]){
+      const n=add(grid,'div',val,'pBlock');add(n,'small',label);
+    }
+    add(body,'strong','Signature · '+p.signature);
+    add(body,'small','All divisions · Only sets with a recorded dinosaur count toward signature.');
+    add(body,'h3','Achievements');
+    const titles={'First Win':'At least one set win','Set Streak':'Three consecutive confirmed wins','Division Champ':'Current first place, including ties','Ironclad Rounds':'25+ round wins with a differential of +10 or better','Dino Specialist':'Five tracked sets with one dinosaur'};
+    for(const badge of p.badges){
+      const n=add(body,'span',badge+(badge==='Division Champ'?' · '+p.champions.join(', '):''),'pChip');n.title=titles[badge];
+    }
+    if(!p.badges.length)add(body,'small','No achievements earned yet.');
+    add(body,'h3','Division records');
+    if(!p.divisions.length)add(body,'small','No ranked sets yet.');
+    for(const d of p.divisions){
+      const block=add(body,'div','','pBlock'),line=add(block,'div','','pLine');
+      add(line,'strong',d.division+' · '+d.rank);add(line,'b',d.points+' pts');
+      add(block,'small',wl(d)+' · '+diff(d.round_diff)+' diff.');
+      add(block,'div','Signature · '+d.signature);
+      for(const g of d.weights){
+        add(block,'strong',g.weight+' · '+g.points+' pts · '+g.signature);
+        add(block,'small',wl(g)+' · '+diff(g.round_diff)+' diff.');
+      }
+    }
+    add(body,'h3','Dinosaur records');
+    const select=add(body,'select');select.setAttribute('aria-label','Dinosaur breakdown');
+    const groups=[['All divisions',p]];
+    for(const d of p.divisions){
+      groups.push([d.division,d]);
+      for(const g of d.weights)groups.push([d.division+' / '+g.weight,g]);
+    }
+    groups.forEach(([label],i)=>select.add(new Option(label,i)));
+    const dinos=add(body,'div');
+    select.onchange=()=>{
+      dinos.replaceChildren();
+      const group=groups[Number(select.value)][1];
+      for(const d of group.dinos){
+        const block=add(dinos,'div','','pBlock'),line=add(block,'div','','pLine');
+        add(line,'strong',d.species);add(line,'b',d.sets+(d.sets===1?' set':' sets'));
+        add(block,'small',wl(d)+' · '+diff(d.round_diff)+' diff.');
+      }
+      const missing=group.sets-group.dinos.reduce((s,d)=>s+d.sets,0);
+      if(missing>0)add(dinos,'small',missing+' sets without tracked dinosaur results.');
+      else if(!group.dinos.length)add(dinos,'small','No dinosaur results yet.');
+    };
+    select.onchange();
+    add(body,'h3','Match history');
+    const q=searchBox(body,'Opponent, dinosaur or division');
+    const history=add(body,'div');
+    q.oninput=()=>{
+      history.replaceChildren();
+      for(const m of p.history.filter(m=>norm([m.opponent,m.division,m.dino,m.opponentDino,m.weight,m.date].join(' ')).includes(norm(q.value)))){
+        const block=add(history,'div','','pBlock'),line=add(block,'div','','pLine');
+        add(line,'strong','vs '+m.opponent);add(line,'b',m.result+'  '+m.won+'–'+m.lost,m.result==='W'?'pWin':m.result==='L'?'pLoss':'');
+        add(block,'div',m.dino+' vs '+m.opponentDino);
+        add(block,'small',m.date.slice(0,10)+' · '+m.division+' · '+m.weight+(m.legacy?' · Archive':''));
+      }
+      if(!history.children.length)add(history,'small',p.history.length?'No matches for this search.':'No individual matches recorded yet.');
+    };
+    q.oninput();
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+  const directoryBtn=button('Fighters',directory,'');directoryBtn.id='profilesBtn';
+  document.getElementById('leaderboardBody').closest('.panel').querySelector('h2').parentElement.after(directoryBtn);
+  });
+  document.addEventListener('click',event=>{
+    const link=event.target.closest('button[data-profile]');
+    if(link)open(link.dataset.profile,link.textContent);
+  });
+  function markup(name,id=''){
+    const n=node('button',name,'pLink');n.type='button';n.dataset.profile=id||'';return n.outerHTML;
+  }
+  return {open,markup,set(data){profiles=data||[];if(panel.open&&current&&profiles.some(p=>p.id===current))open(current,'')}};
+})();
+</script>
 
 <header>
   <svg width="42" height="48" viewBox="0 0 42 48" aria-hidden="true"><path fill="#ff514e" d="M1 3h40l-4 30-16 13L5 33z"/><path fill="#131823" d="M7 9h28l-2 14-8 3 6 6-6 5-10-15 11-3 .5-3H15l1 5-6 8z"/></svg>
@@ -1425,7 +1583,7 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
         <tr>
           <td>${m.date}</td>
           <td>${m.division} &bull; ${m.weightClass}</td>
-          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser}${m.loserDino ? " (" + m.loserDino + ")" : ""}</td>
+          <td><strong>${fighterUI.markup(m.winner,m.winnerProfile)}</strong> (${m.winnerDino}) def. ${fighterUI.markup(m.loser,m.loserProfile)}${m.loserDino ? " (" + m.loserDino + ")" : ""}</td>
           <td>${m.winRounds} – ${m.lossRounds}</td>
           <td><span class="pts-pos">+${m.winDelta}</span> / <span class="${m.lossDelta >= 0 ? "pts-pos" : "pts-neg"}">${m.lossDelta >= 0 ? "+" + m.lossDelta : m.lossDelta}</span></td>
           <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('match', '${m.id}')">Undo</button></td>
@@ -1438,7 +1596,7 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
         <tr>
           <td>${a.date}</td>
           <td>${a.division || "Land"} Point Adjustment${a.dino ? ` · ${a.dino}` : ""}</td>
-          <td><strong>${a.player}</strong> — ${a.reason}</td>
+          <td><strong>${fighterUI.markup(a.player)}</strong> — ${a.reason}</td>
           <td>—</td>
           <td><span class="${a.delta >= 0 ? "pts-pos" : "pts-neg"}">${a.delta >= 0 ? "+" + a.delta : a.delta} pts</span></td>
           <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('adj', '${a.id}')">Undo</button></td>
@@ -2148,7 +2306,7 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
         <tr>
           <td>${m.date}</td>
           <td>${m.division} &bull; ${m.weightClass}</td>
-          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser}${m.loserDino ? " (" + m.loserDino + ")" : ""}</td>
+          <td><strong>${fighterUI.markup(m.winner,m.winnerProfile)}</strong> (${m.winnerDino}) def. ${fighterUI.markup(m.loser,m.loserProfile)}${m.loserDino ? " (" + m.loserDino + ")" : ""}</td>
           <td>${m.winRounds} – ${m.lossRounds}</td>
           <td><span class="pts-pos">+${m.winDelta}</span> / <span class="${m.lossDelta >= 0 ? "pts-pos" : "pts-neg"}">${m.lossDelta >= 0 ? "+" + m.lossDelta : m.lossDelta}</span></td>
           <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('match', '${m.id}')">Undo</button></td>
@@ -2168,7 +2326,7 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
           <tr>
             <td>${a.date}</td>
             <td>Point Adjustment</td>
-            <td><strong>${a.player}</strong> — ${a.reason}</td>
+            <td><strong>${fighterUI.markup(a.player)}</strong> — ${a.reason}</td>
             <td>—</td>
             <td><span class="${a.delta >= 0 ? "pts-pos" : "pts-neg"}">${a.delta >= 0 ? "+" + a.delta : a.delta} pts</span></td>
             <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('adj', '${a.id}')">Undo</button></td>
@@ -2506,7 +2664,7 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
       const lLower = (m.loser || "").toLowerCase();
       if (selectedFighter && wLower !== selectedFighter && lLower !== selectedFighter) return;
 
-      const modeLabel = CHAMPIONSHIP_MODES.find(gm => gm.id === (m.gameMode || "10-round-set"))?.label || "10-Round Set";
+      const modeLabel = CHAMPIONSHIP_MODES.find(gm => gm.id === (m.gameMode || "10-round-set"))?.label || (m.gameMode==="5-round-set"?"5-Round Set":"10-Round Set");
       const haystack = [
         m.date, m.division, m.weightClass, modeLabel,
         m.winner, m.winnerDino, m.loser, m.loserDino,
@@ -2520,7 +2678,7 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
         <tr>
           <td>${m.date}</td>
           <td>${m.division} &bull; ${m.weightClass} <span style="color:var(--muted); font-size:0.78rem;">(${modeLabel})</span></td>
-          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser}${m.loserDino ? " (" + m.loserDino + ")" : ""}</td>
+          <td><strong>${fighterUI.markup(m.winner,m.winnerProfile)}</strong> (${m.winnerDino}) def. ${fighterUI.markup(m.loser,m.loserProfile)}${m.loserDino ? " (" + m.loserDino + ")" : ""}</td>
           <td>${m.winRounds} – ${m.lossRounds}</td>
           <td><span class="pts-pos">+${m.winDelta}</span> / <span class="${m.lossDelta >= 0 ? "pts-pos" : "pts-neg"}">${m.lossDelta >= 0 ? "+" + m.lossDelta : m.lossDelta}</span></td>
           <td>
@@ -2543,7 +2701,7 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
           <tr>
             <td>${a.date}</td>
             <td>Point Adjustment</td>
-            <td><strong>${a.player}</strong> — ${a.reason}</td>
+            <td><strong>${fighterUI.markup(a.player)}</strong> — ${a.reason}</td>
             <td>—</td>
             <td><span class="${a.delta >= 0 ? "pts-pos" : "pts-neg"}">${a.delta >= 0 ? "+" + a.delta : a.delta} pts</span></td>
             <td>
@@ -2810,7 +2968,7 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
       const roundWl = st ? `${st.roundsW}W – ${st.roundsL}L` : "0W – 0L";
       const safeName = String(f.name || "").replace(/'/g, "\\'");
       const safeId = String(f.alderonId || "").replace(/'/g, "\\'");
-      const nameCell = typeof filterHistoryForFighter === "function"
+      const nameCell = typeof fighterUI !== "undefined" ? fighterUI.markup(f.name) : typeof filterHistoryForFighter === "function"
         ? `<a href="javascript:void(0)" onclick="filterHistoryForFighter('${safeName}')" style="color:inherit; text-decoration:underline;"><strong>${f.name}</strong></a>`
         : `<strong>${f.name}</strong>`;
 
@@ -4952,6 +5110,9 @@ document.getElementById('dinoSearch').placeholder = 'Search dinos or aliases (Sa
 #leaderboardBody td:nth-child(7):before{content:"Dinosaur"}
 }
 </style>
+
+
+
 <script>
 // Public results come exclusively from the same boards used by /leaderboard.
 (() => {
@@ -5014,7 +5175,7 @@ document.getElementById('dinoSearch').placeholder = 'Search dinos or aliases (Sa
     for(const r of rows){
       const tr=fragment.appendChild(document.createElement('tr'));
       tr.insertCell().append(text('strong','#'+r.place));
-      tr.insertCell().append(text('strong',r.name,'fighter'));
+      const who=tr.insertCell().appendChild(text('strong','','fighter'));who.innerHTML=fighterUI.markup(r.name,r.profileId);
       const rank=tr.insertCell();
       rank.append(text('span',r.rank,'tier'),text('span','  ·  '+scope(r),'scope'));
       tr.insertCell().append(text('strong',String(r.points)),' pts');
@@ -5028,7 +5189,10 @@ document.getElementById('dinoSearch').placeholder = 'Search dinos or aliases (Sa
     for(const b of boards.filter(b=>b.kind==='dino' && b.mode===mode.value)){
       const card=text('div','','panel');
       card.append(text('strong',b.label));
-      for(const r of b.entries.filter(r=>r.place<=5)) card.append(text('p',rowText(r)));
+      for(const r of b.entries.filter(r=>r.place<=5)){
+        const line=text('p','#'+r.place+' ');const btn=text('button',r.name,'pLink');btn.dataset.profile=r.profileId||'';
+        line.append(btn,' · '+r.points+' pts · '+scope(r));card.append(line);
+      }
       grid.append(card);
     }
     if(!grid.children.length) grid.textContent='No assigned dinosaur records for this mode.';
@@ -5050,7 +5214,7 @@ document.getElementById('dinoSearch').placeholder = 'Search dinos or aliases (Sa
       if(next===raw && !failed) return;
       const data=JSON.parse(next);
       if(data.version!==1||!Array.isArray(data.boards)||!data.boards.every(b=>Array.isArray(b.entries))) throw Error('Invalid standings');
-      boards=data.boards;
+      fighterUI.set(data.profiles); boards=data.boards;
       loaded=true; failed=false; raw=next;
       renderLeaderboard();
     }catch(e){
