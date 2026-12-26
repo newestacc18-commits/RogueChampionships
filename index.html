@@ -506,6 +506,22 @@ body:has(#fighterPanel[open]){overflow:hidden}
 #profileBody button.pBlock{display:block;width:100%;text-align:left;font-size:15px}
 #profileBody .pBack{font-size:12px;padding:6px 10px;margin-bottom:14px}
 #profileBody .pBlock + .pBlock{margin-top:8px}
+#rogueTools,#profileBody .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#rogueTools button,#profileBody .tabs button{flex:1 0 auto;font-size:13px;padding:9px 10px;border-radius:10px;min-height:38px;color:#e2e9f8;border:1px solid #354059;background:#172234;margin:0}
+#rogueTools button:hover,#profileBody .tabs button[aria-pressed=true],#rogueTools button.hot{background:#471e29;border-color:#ff736d;color:#fff}
+#profileBody .banner{--shade:#9b3043;background:repeating-linear-gradient(117deg,transparent 0 15px,#ffffff09 16px 17px),linear-gradient(112deg,#121926 20%,var(--shade));border-left:4px solid var(--shade);border-radius:11px;padding:18px 14px;margin:0 0 10px;box-shadow:inset 0 0 0 1px #ffffff19}
+#profileBody .banner small{color:#fff;letter-spacing:1.7px;font-size:10px;font-weight:800;margin-bottom:6px}
+#profileBody .duel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+#profileBody .duel>*{min-width:0;margin:0}
+#profileBody select{width:100%;min-width:0;background:#172234;color:#f8faff;border:1px solid #475671;border-radius:9px;padding:9px}
+#profileBody .kicker{color:#f8bf79;letter-spacing:1.2px;text-transform:uppercase;font-size:11px;font-weight:800}
+#profileBody .form{display:inline-block;font-size:12px;font-weight:800;padding:3px 8px;background:#0b101980;border-radius:6px;margin:3px 3px 0 0}
+#profileBody .plot{display:block;width:100%;height:74px;background:repeating-linear-gradient(#ffffff10 0 1px,transparent 1px 24px);margin:10px 0}
+#profileBody details{padding:8px 0}
+#profileBody summary{cursor:pointer;color:#ffbd97;font-weight:700}
+#profileBody .pair{border-left:3px solid #f49570;padding-left:12px}
+#profileBody .bar{height:6px;border-radius:6px;background:#fc8a81;overflow:hidden;margin:10px 0}
+#profileBody .bar div{height:100%;background:#6ce4ba}
 </style>
 <dialog id="fighterPanel" aria-labelledby="pTitle">
 <div class="pBar"><span>ROGUE / FIGHTERS</span><button type="button" aria-label="Close profile" onclick="this.closest('dialog').close()">✕</button></div>
@@ -560,6 +576,8 @@ const fighterUI=(()=>{
     const h=start(p?.name||name);
     h.before(button('‹ All fighters',directory,'pBack'));
     if(!p){add(body,'small','No linked profile available for this name.');return}
+    const hero=add(body,'div','','banner');h.before(hero);hero.style.setProperty('--shade',theme[p.banner]||theme.Crimson);
+    note(hero,'ROGUE  /  '+(p.banner||'Crimson').toUpperCase());hero.append(h);
     add(body,'small',p.alderonId?'Alderon ID · '+p.alderonId:'Alderon ID not linked');
     const grid=add(body,'div','','pGrid');
     for(const [label,val] of [['Sets W–L',p.sets_won+'–'+p.sets_lost],['Rounds W–L',p.rounds_won+'–'+p.rounds_lost],['Round diff.',diff(p.round_diff)]]){
@@ -567,6 +585,7 @@ const fighterUI=(()=>{
     }
     add(body,'strong','Signature · '+p.signature);
     add(body,'small','All divisions · Only sets with a recorded dinosaur count toward signature.');
+    insight(p);
     add(body,'h3','Achievements');
     const titles={'First Win':'At least one set win','Set Streak':'Three consecutive confirmed wins','Division Champ':'Current first place, including ties','Ironclad Rounds':'25+ round wins with a differential of +10 or better','Dino Specialist':'Five tracked sets with one dinosaur'};
     for(const badge of p.badges){
@@ -580,6 +599,7 @@ const fighterUI=(()=>{
       add(line,'strong',d.division+' · '+d.rank);add(line,'b',d.points+' pts');
       add(block,'small',wl(d)+' · '+diff(d.round_diff)+' diff.');
       add(block,'div','Signature · '+d.signature);
+      graph(block,d);
       for(const g of d.weights){
         add(block,'strong',g.weight+' · '+g.points+' pts · '+g.signature);
         add(block,'small',wl(g)+' · '+diff(g.round_diff)+' diff.');
@@ -633,7 +653,174 @@ const fighterUI=(()=>{
   function markup(name,id=''){
     const n=node('button',name,'pLink');n.type='button';n.dataset.profile=id||'';return n.outerHTML;
   }
-  return {open,markup,set(data){profiles=data||[];if(panel.open&&current&&profiles.some(p=>p.id===current))open(current,'')}};
+  let league={},boards=[],view='',activeSeason=null;
+  const names=id=>profiles.find(p=>p.id===id)?.name;
+  const link=(root,id,name)=>root.appendChild(button(name||names(id)||'Fighter',()=>open(id,name),'pLink'));
+  const block=(root,text='')=>add(root,'div',text,'pBlock');
+  const note=(root,text)=>add(root,'small',text);
+  const record=r=>r.w+'–'+r.l;
+  const theme={'Crimson':'#a32c43','Black Swan':'#544571','Glacier':'#237caa','Aurora':'#167967','Solar':'#b25820'};
+  function form(root,p){
+    if(!p.form?.length){note(root,'No confirmed form yet.');return}
+    const row=add(root,'div');
+    for(const x of p.form)add(row,'span',x,'form '+(x==='W'?'pWin':'pLoss'));
+    note(root,'Oldest → newest · Win streak '+p.streak+' · Best '+p.longest);
+  }
+  function insight(p){
+    if(!p.form)return;
+    const box=block(body);
+    add(box,'div','Last five sets','kicker');form(box,p);
+    if(p.best)add(box,'div','Best win rate · '+p.best.species+' · '+p.best.sets_won+' of '+p.best.sets+' sets');
+    if(p.rivals.length)add(box,'div','Most faced · '+p.rivals[0].name+' · '+record(p.rivals[0]));
+    if(p.matchups.length){
+      const m=p.matchups;
+      add(box,'div',(m.length===1?'Matchup':'Best matchup')+' · '+m[0].name+' · '+record(m[0]));
+      if(m.length>1)add(box,'div','Toughest · '+m.at(-1).name+' · '+record(m.at(-1)));
+    }
+    note(box,'Form and matchups use confirmed sets with recorded opponents.');
+    const controls=add(body,'div','','tabs');
+    controls.append(button('Compare fighter',()=>hub('Compare',p.id),''));
+    if(p.rivals.length){
+      const all=add(body,'details');add(all,'summary','Rivalries · '+p.rivals.length);
+      for(const r of p.rivals)add(all,'div',r.name+' · '+record(r)+' sets');
+    }
+  }
+  function graph(root,d){
+    if(!d.curve)return;
+    const v=d.curve;
+    add(root,'div','Recorded peak · '+d.peakRank+' · '+d.peak+' pts','kicker');
+    if(v.length<2){note(root,'Progress appears after a recorded points change.');return}
+    const lo=Math.min(...v),hi=Math.max(...v),ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'polyline');
+    svg.setAttribute('viewBox','0 0 300 74');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('class','plot');
+    svg.setAttribute('role','img');svg.setAttribute('aria-label','Points in order: '+v.join(', '));
+    line.setAttribute('points',v.map((y,i)=>(2+296*i/(v.length-1))+','+(hi===lo?37:68-62*(y-lo)/(hi-lo))).join(' '));
+    line.setAttribute('fill','none');line.setAttribute('stroke','#6ce4ba');line.setAttribute('stroke-width','2.5');
+    svg.append(line);root.append(svg);note(root,v[0]+' → '+v.at(-1)+' pts · Last '+v.length+' recorded values');
+  }
+  function compare(root,id){
+    const pool=[...profiles].sort((a,b)=>a.name.localeCompare(b.name));
+    if(pool.length<2){note(root,'Two fighters are needed to compare.');return}
+    const grid=add(root,'div','','duel'),choices=[];
+    for(let i=0;i<2;i++){
+      const select=add(grid,'select');select.setAttribute('aria-label','Fighter '+(i+1));
+      pool.forEach(p=>select.add(new Option(p.name,p.id)));
+      if(i){
+        const first=pool.find(p=>p.id===choices[0].value);
+        const rival=first.rivals?.[0]?.name;
+        select.value=(pool.find(p=>p.id!==first.id&&p.name===rival)||pool.find(p=>p.id!==first.id)).id;
+      }else select.value=id||pool.find(p=>p.form?.length)?.id||pool[0].id;
+      choices.push(select);
+    }
+    const result=add(root,'div');
+    function draw(){
+      result.replaceChildren();
+      const [a,b]=choices.map(el=>pool.find(p=>p.id===el.value));
+      if(a===b){note(result,'Choose two different fighters.');return}
+      const h=a.history.filter(x=>!x.legacy&&x.opponentId===b.id);
+      if(h.length){
+        const wins=h.filter(x=>x.result==='W').length;
+        add(result,'h3','Head to head · '+wins+' – '+(h.length-wins));
+        const bar=add(result,'div','','bar');add(bar,'div').style.width=wins/h.length*100+'%';
+      }else note(result,'No confirmed meetings yet.');
+      const cols=add(result,'div','','duel');
+      for(const p of [a,b]){
+        const c=block(cols);link(c,p.id,p.name);
+        add(c,'div',p.points+' total pts');note(c,wl(p));note(c,'Round diff. '+diff(p.round_diff));
+        add(c,'strong',p.signature);form(c,p);
+        for(const d of p.divisions){add(c,'h3',d.division);add(c,'div',d.rank+' · '+d.points+' pts');note(c,wl(d))}
+      }
+      for(const m of h)note(result,m.date.slice(0,10)+' · '+m.division+' · '+m.dino+' '+m.won+'–'+m.lost+' '+m.opponentDino);
+    }
+    choices.forEach(el=>el.onchange=draw);draw();
+  }
+  function events(root){
+    const list=(league.events||[]).filter(e=>!e.cancelled).sort((a,b)=>a.start.localeCompare(b.start));
+    if(!list.length)note(root,'No ranked events scheduled.');
+    for(const e of list){
+      const box=block(root);
+      add(box,'div','#'+e.code+' · '+e.division+' · '+(e.champion?'Finished':Date.parse(e.start)>Date.now()?'Upcoming':e.rounds.length?'In progress':'Scheduled start passed'),'kicker');
+      add(box,'strong',e.title);note(box,new Date(e.start).toLocaleString()+' · Local time');
+      if(e.champion)add(box,'div','🏆 '+e.names[e.champion]);
+      e.rounds.forEach((rnd,i)=>{
+        const details=add(box,'details');details.open=i===e.rounds.length-1;
+        add(details,'summary',rnd.length===1?'Final':'Round '+(i+1)+' · '+rnd.length+' pairings');
+        for(const g of rnd){
+          const item=add(details,'div','','pBlock pair');
+          for(const pid of g.pair){
+            const row=add(item,'div','','pLine');link(row,pid,e.names[pid]);
+            if(g.score)add(row,'b',(pid===g.winner?'✓ ':'')+g.score[pid===g.winner?0:1],pid===g.winner?'pWin':'');
+          }
+          if(!g.winner)note(item,'Awaiting result');
+        }
+      });
+    }
+  }
+  function display(root){
+    root.replaceChildren();
+    if(view==='Live'){
+      note(root,'Scores update after Gambit syncs. Publishing can take a few minutes.');
+      for(const f of league.live||[]){
+        const c=block(root),played=f.score[0]+f.score[1];
+        add(c,'div',f.division+' · '+f.weight+' · '+(played===f.total?'Awaiting approval':played+' of '+f.total+' rounds'),'kicker');
+        f.names.forEach((n,i)=>{const r=add(c,'div','','pLine');link(r,'',n);add(r,'b',f.score[i]);note(c,f.dinos[i])});
+        if(f.updated)note(c,'Updated '+new Date(f.updated).toLocaleString());
+      }
+      if(!league.live?.length)add(root,'p','No open fights right now.');
+    }else if(view==='Events')events(root);
+    else if(view==='Seasons'){
+      if(!league.season){note(root,'Season data unavailable.');return}
+      const select=add(root,'select');select.setAttribute('aria-label','Season');
+      const seasons=[league.season,...[...league.archive].reverse()];
+      seasons.forEach((s,i)=>select.add(new Option('Season '+s.number+(i?' · Archived':' · Current'),s.number)));
+      if(seasons.some(s=>s.number===activeSeason))select.value=activeSeason;
+      const rows=add(root,'div');
+      select.onchange=()=>{
+        activeSeason=Number(select.value);rows.replaceChildren();
+        note(rows,'Confirmed sets only · Lifetime points remain separate.');
+        for(const d of ['Land','Aquatic','Air']){
+          const group=seasons.find(s=>s.number===activeSeason).rows.filter(r=>r.division===d);
+          add(rows,'h3',d);
+          if(!group.length)note(rows,'No sets in this division yet.');
+          for(const r of group){
+            const c=block(rows),line=add(c,'div','','pLine');
+            link(line,r.id,'#'+r.place+' '+r.name);add(line,'b',r.points+' pts');
+            note(c,record(r)+' sets · '+diff(r.diff)+' round diff.');
+          }
+        }
+      };select.onchange();
+    }else if(view==='Hall of Fame'){
+      add(root,'h3','Current division champions');
+      const champs=profiles.filter(p=>p.champions.length);
+      if(!champs.length)note(root,'No division champions yet.');
+      for(const p of champs){const c=block(root);link(c,p.id,p.name);note(c,p.champions.join(' · '))}
+      add(root,'h3','Season champions');
+      if(!league.archive?.length)note(root,'Champions are archived when staff close a season.');
+      for(const s of [...(league.archive||[])].reverse())for(const r of s.rows.filter(r=>r.place===1)){
+        const c=block(root);link(c,r.id,r.name);note(c,'Season '+s.number+' · '+r.division+' · '+r.points+' pts');
+      }
+      for(const e of (league.events||[]).filter(e=>e.champion)){const c=block(root);link(c,e.champion,e.names[e.champion]);note(c,'Tournament · '+e.title)}
+    }
+  }
+  const pages=['Live','Compare','Seasons','Events','Hall of Fame'];
+  let content;
+  function hub(name,id){
+    current=null;view=name;start(name);
+    const tabs=add(body,'div','','tabs');
+    for(const label of pages){const btn=button(label,()=>hub(label),'');btn.setAttribute('aria-pressed',label===name);tabs.append(btn)}
+    content=add(body,'div');
+    if(name==='Compare')compare(content,id);else display(content);
+  }
+  const tools=document.createElement('div');tools.id='rogueTools';document.addEventListener('DOMContentLoaded',()=>{const btn=document.getElementById('profilesBtn');btn.replaceWith(tools);tools.prepend(btn)});
+  const liveBtn=button('Live',()=>hub('Live'),'');tools.append(liveBtn);
+  for(const label of pages.slice(1))tools.append(button(label,()=>hub(label),''));
+  function update(data){
+    profiles=data.profiles||[];league=data.league||{};boards=data.boards||[];
+    const n=league.live?.length||0;
+    liveBtn.textContent=n?'● Live · '+n:'Live';liveBtn.classList.toggle('hot',!!n);
+    if(panel.open&&content&&content.isConnected&&view!=='Compare')display(content);
+  }
+  return {open,markup,set:update};
 })();
 </script>
 
@@ -5214,7 +5401,7 @@ document.getElementById('dinoSearch').placeholder = 'Search dinos or aliases (Sa
       if(next===raw && !failed) return;
       const data=JSON.parse(next);
       if(data.version!==1||!Array.isArray(data.boards)||!data.boards.every(b=>Array.isArray(b.entries))) throw Error('Invalid standings');
-      fighterUI.set(data.profiles); boards=data.boards;
+      fighterUI.set(data); boards=data.boards;
       loaded=true; failed=false; raw=next;
       renderLeaderboard();
     }catch(e){
