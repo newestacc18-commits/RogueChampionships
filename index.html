@@ -541,6 +541,55 @@ body:has(#fighterPanel[open]){overflow:hidden}
 #profileBody .pair{border-left:3px solid #f49570;padding-left:12px}
 #profileBody .bar{height:6px;border-radius:6px;background:#fc8a81;overflow:hidden;margin:10px 0}
 #profileBody .bar div{height:100%;background:#6ce4ba}
+#fighterPanel:has(.tc){width:min(96vw,1050px)}
+#profileBody:has(.tc){padding:clamp(10px,3vw,22px)}
+#profileBody .tc{--gold:#ffcd81;--wire:#778aa7;container-type:inline-size}
+#profileBody .tc .tnav{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}
+#profileBody .tc button{font-size:13px;padding:8px 12px}
+#profileBody .tc .tnav button{flex:1 0 auto;padding:8px 6px;color:#bdcce3;background:#131c2b;border:1px solid #334054}
+#profileBody .tc .tnav [aria-pressed=true]{color:#ffe0a5;border-color:#c38d4c;background:#392919}
+#profileBody .tc .showcase{padding:16px;border-radius:14px;overflow:hidden;position:relative;isolation:isolate;background:linear-gradient(108deg,#142544,#163a4e);border:1px solid #375374}
+#profileBody .tc .showcase:after{content:"";position:absolute;right:0;top:0;bottom:0;width:min(47%,295px);z-index:-1;background:var(--wild) 50% 50%/302% auto;mask-image:linear-gradient(90deg,transparent,#000 70%);mix-blend-mode:luminosity;opacity:.73}
+#profileBody .tc .showcase h3{font-size:clamp(20px,5cqw,28px);margin:6px 0;letter-spacing:-.5px;line-height:1.15;max-width:80%;text-shadow:0 2px 5px #000}
+#profileBody .tc .showcase small{font-size:12px;color:#e0eafa;text-shadow:0 1px 4px #000}
+#profileBody .tc .clock{font-size:18px;font-weight:750;letter-spacing:.4px;font-variant-numeric:tabular-nums}
+#profileBody .tc .champ{display:flex;gap:12px;align-items:center;border:1px solid #84603b;border-radius:11px;background:linear-gradient(103deg,#432d1c,#201e26);margin:12px 0;padding:10px 14px;color:#ffe2a3}
+#profileBody .tc .champ svg{width:34px;flex:none}
+#profileBody .tc .champ strong{font-size:18px}
+#profileBody .tc .enter{display:inline-block;text-decoration:none;background:#e8b672;padding:9px 13px;border-radius:8px;color:#21170d;font-weight:800;margin-top:12px}
+#profileBody .tc .roundLinks{display:flex;gap:5px;margin-top:12px;flex-wrap:wrap}
+#profileBody .tc .roundLinks button{padding:4px 9px;font-size:12px}
+#profileBody .tc .canvas{overflow:auto;max-width:100%;padding:4px 0 12px;scrollbar-color:#546682 #121a28}
+#profileBody .tc .draw{--gap:32px;display:grid;column-gap:var(--gap);grid-template-columns:repeat(var(--rounds),minmax(0,1fr));min-width:calc(var(--rounds)*224px - var(--gap))}
+#profileBody .tc .stage{display:flex;flex-direction:column}
+#profileBody .tc .stage h4{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#b7c7df;margin:9px 0}
+#profileBody .tc .slot{position:relative;flex:1;min-height:136px;display:flex;align-items:center}
+#profileBody .tc .pairing{width:100%;border:1px solid #3b4d69;border-radius:10px;overflow:hidden;background:#182235}
+#profileBody .tc .stage:not(:last-child) .slot:after{position:absolute;content:"";top:50%;left:100%;width:calc(var(--gap)/2);height:50%;border:solid var(--wire);border-width:2px 2px 0 0;border-radius:0 6px 0 0}
+#profileBody .tc .stage:not(:last-child) .slot:nth-child(odd):after{top:0;border-width:0 2px 2px 0;border-radius:0 0 6px 0}
+#profileBody .tc .stage+.stage .slot:before{position:absolute;content:"";right:100%;width:calc(var(--gap)/2);height:2px;background:var(--wire)}
+#profileBody .tc .matchLabel{font-size:10px;letter-spacing:.9px;font-weight:800;background:#222f44;color:#ccdaf0;padding:4px 8px}
+#profileBody .tc .ongoing{color:#ffafa2;background:#48202b}
+#profileBody .tc .side{display:flex;align-items:center;gap:7px;padding:6px;min-height:46px}
+#profileBody .tc .side+.side{border-top:1px solid #2e3c54}
+#profileBody .tc .victor{color:#7cf1c9;background:#113036}
+#profileBody .tc .identity{overflow:hidden;flex:1;min-width:0}
+#profileBody .tc .identity>*{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;max-width:100%;padding:0;font-size:13px;font-weight:750}
+#profileBody .tc .identity small{font-size:10px;font-weight:500}
+#profileBody .tc .mini{position:relative;flex:none;width:36px;height:36px;border:1px solid #6a7d9b;border-radius:50%;background-image:var(--wild);background-size:301%;background-color:#040910}
+#profileBody .tc .mini .crest{position:absolute;width:19px;height:19px;right:-5px;bottom:-3px;background-color:#070b11;border-radius:50%;margin:0}
+#profileBody .tc .score{font-variant-numeric:tabular-nums;font-size:16px}
+#profileBody .tc .fine{font-size:12px;margin:7px 0;color:#afc1d9}
+@container (max-width:490px){
+ #profileBody .tc .draw{--gap:18px;min-width:calc(var(--rounds)*50% + (var(--rounds) - 2)*14px)}
+ #profileBody .tc .side{gap:4px;padding:4px}
+ #profileBody .tc .mini{width:25px;height:25px;margin-right:3px}
+ #profileBody .tc .mini .crest{width:15px;height:15px}
+ #profileBody .tc .identity>*{font-size:12px}
+ #profileBody .tc .matchLabel{font-size:9px;letter-spacing:.3px}
+ #profileBody .tc .stage h4{letter-spacing:.65px}
+ #profileBody .tc .tnav button{font-size:11px;padding:8px 4px}
+}
 </style>
 <dialog id="fighterPanel" aria-labelledby="pTitle">
 <div class="pBar"><span>ROGUE / FIGHTERS</span><button type="button" aria-label="Close profile" onclick="this.closest('dialog').close()">✕</button></div>
@@ -815,30 +864,114 @@ const fighterUI=(()=>{
     }
     choices.forEach(el=>el.onchange=draw);draw();
   }
-  function events(root){
-    const list=(league.events||[]).filter(e=>!e.cancelled).sort((a,b)=>a.start.localeCompare(b.start));
-    if(!list.length)note(root,'No ranked events scheduled.');
-    for(const e of list){
-      const box=block(root);
-      add(box,'div','#'+e.code+' · '+e.division+' · '+(e.champion?'Finished':Date.parse(e.start)>Date.now()?'Upcoming':e.rounds.length?'In progress':'Scheduled start passed'),'kicker');
-      add(box,'strong',e.title);note(box,new Date(e.start).toLocaleString()+' · Local time');
-      if(e.champion)add(box,'div','🏆 '+e.names[e.champion]);
-      e.rounds.forEach((rnd,i)=>{
-        const details=add(box,'details');details.open=i===e.rounds.length-1;
-        add(details,'summary',rnd.length===1?'Final':'Round '+(i+1)+' · '+rnd.length+' pairings');
-        for(const g of rnd){
-          const item=add(details,'div','','pBlock pair');
-          for(const pid of g.pair){
-            const row=add(item,'div','','pLine');link(row,pid,e.names[pid]);
-            if(g.score)add(row,'b',(pid===g.winner?'✓ ':'')+g.score[pid===g.winner?0:1],pid===g.winner?'pWin':'');
-          }
-          if(!g.winner)note(item,'Awaiting result');
-        }
-      });
+  let tournamentTab='', selectedEvent=null, ticker;
+  const previewCup={
+    sample:true,title:'Rogue Invitational',division:'Aquatic',code:0,
+    names:{a:'Sable',b:'Reef',c:'Echo',d:'Tide'},
+    rounds:[[{pair:['a','b'],winner:'a',score:[7,3]},{pair:['c','d'],winner:'d',score:[6,4]}],
+      [{pair:['a','d'],winner:'d',score:[8,2]}]],champion:'d'
+  };
+  function tournamentState(e){
+    if(e.sample)return 'Sample';
+    if(e.champion)return 'Completed';
+    if(Date.parse(e.start)>Date.now())return 'Upcoming';
+    return e.rounds.length||e.capacity?'Active':'Completed';
+  }
+  function board(root,e){
+    const count=Math.log2(e.capacity||e.rounds[0].length*2);
+    const jump=add(root,'div','','roundLinks');
+    const canvas=add(root,'div','','canvas');canvas.tabIndex=0;
+    canvas.setAttribute('aria-label','Single elimination bracket');
+    const draw=add(canvas,'div','','draw');draw.style.setProperty('--rounds',count);
+    const seeds=e.seeds||e.rounds[0]?.flatMap(g=>g.pair)||[];
+    for(let r=0;r<count;r++){
+      const size=2**(count-r-1),label=({1:'Final',2:'Semifinals',4:'Quarterfinals'})[size]||'Round of 16';
+      const col=add(draw,'div','','stage');add(col,'h4',label);
+      if(count>2)jump.append(button(label,()=>canvas.scrollTo({left:col.getBoundingClientRect().left-canvas.getBoundingClientRect().left+canvas.scrollLeft,behavior:'smooth'}),''));
+      for(let i=0;i<size;i++){
+        const g=e.rounds[r]?.[i];
+        const pair=g?.pair||[0,1].map(j=>r?e.rounds[r-1]?.[i*2+j]?.winner:seeds[i*2+j]);
+        const live=!e.sample&&!g?.winner&&g&&(league.live||[]).find(f=>f.event===e.code&&pair.every(id=>f.profiles?.includes(id)));
+        const slot=add(col,'div','','slot'),card=add(slot,'div','','pairing');
+        const status=g?.winner?'Final':live?(live.score[0]+live.score[1]===live.total?'Review':'● Live'):!pair.every(Boolean)?'Waiting':g?'Paired':'Next round';
+        add(card,'div','M'+(2**count-2*size+i+1)+'  ·  '+status,'matchLabel'+(live?' ongoing':''));
+        pair.forEach((id,j)=>{
+          const won=id&&id===g?.winner;
+          const row=add(card,'div','','side'+(won?' victor':''));
+          if(!id){note(row,r?'Winner of M'+(2**count-4*size+2*i+j+1):'Open slot');return}
+          const p=e.sample?null:profiles.find(x=>x.id===id);
+          const d=e.sample?{division:'Aquatic',rank:({a:'Ruby',b:'Quartz',c:'Topaz',d:'Diamond'})[id],signature:({a:'Sarcosuchus',b:'Tylosaurus',c:'Deinocheirus',d:'Spinosaurus'})[id]}:p?.divisions.find(v=>v.division===e.division);
+          const pic=add(row,'div','','mini'),tile=portraits.indexOf(d?.signature),t=tile<0?({Air:2,Aquatic:3,Land:0}[e.division]??0):tile;
+          pic.style.backgroundPosition=t%3*50+'% '+Math.floor(t/3)*50+'%';
+          if(d){const tmp=node('div');crest(tmp,d);const badge=tmp.querySelector('.crest');if(badge)pic.append(badge)}
+          const who=add(row,'div','','identity'),name=e.names[id]||p?.name||'Entrant';who.title=name;
+          if(p)link(who,id,name);else add(who,'b',name);
+          note(who,d?.rank||'Unranked');
+          add(row,'b',g?.score?g.score[won?0:1]:live?live.score[live.profiles.indexOf(id)]:'–','score');
+        });
+      }
     }
   }
+  function events(root){
+    clearInterval(ticker);
+    const wrap=add(root,'div','','tc');
+    const list=(league.events||[]).filter(e=>!e.cancelled).sort((a,b)=>a.start.localeCompare(b.start));
+    const tabs=add(wrap,'div','','tnav');
+    const states=['Upcoming','Active','Completed','Sample'];
+    if(!tournamentTab)tournamentTab=['Active','Upcoming','Completed'].find(k=>list.some(e=>tournamentState(e)===k))||'Sample';
+    for(const k of states){
+      const n=list.filter(e=>tournamentState(e)===k).length;
+      const btn=button(k+(k==='Sample'?'':(' '+n)),()=>{tournamentTab=k;selectedEvent=null;display(root)},'');
+      btn.setAttribute('aria-pressed',k===tournamentTab);tabs.append(btn);
+    }
+    const items=tournamentTab==='Sample'?[previewCup]:list.filter(e=>tournamentState(e)===tournamentTab);
+    if(tournamentTab==='Completed')items.reverse();
+    if(!items.length){
+      add(wrap,'h3','No '+tournamentTab.toLowerCase()+' events');
+      note(wrap,'Staff can schedule a tournament with /league event in Discord.');
+      wrap.append(button('Explore sample bracket',()=>{tournamentTab='Sample';display(root)},'pBack'));return;
+    }
+    const e=items.find(x=>x.code===selectedEvent)||items[0];selectedEvent=e.code;
+    if(items.length>1){
+      const pick=add(wrap,'select');pick.setAttribute('aria-label','Choose event');
+      items.forEach(v=>pick.add(new Option('#'+v.code+' · '+v.title,v.code)));
+      pick.value=e.code;pick.onchange=()=>{selectedEvent=Number(pick.value);display(root)};
+    }
+    const hero=add(wrap,'div','','showcase');
+    add(hero,'div',(e.sample?'Sample bracket':'Event #'+e.code)+'  /  '+e.division,'kicker');
+    add(hero,'h3',e.title);
+    if(e.sample)note(hero,'Demo only · Fictional fighters and scores');
+    else{
+      note(hero,new Date(e.start).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+' · Your local time');
+      const clock=add(hero,'div','','clock');
+      const tick=()=>{
+        if(!panel.open||!wrap.isConnected){clearInterval(ticker);return}
+        if(tournamentState(e)!==tournamentTab){tournamentTab=tournamentState(e);display(root);return}
+        const left=Math.max(0,Math.ceil((Date.parse(e.start)-Date.now())/1000));
+        clock.textContent=left?Math.floor(left/86400)+'d '+[Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':')+' to start':e.champion?'Completed':e.capacity&&!e.rounds.length?'Waiting for entrants':e.rounds.length?'In progress':'Scheduled start passed';
+      };
+      ticker=setInterval(tick,1000);tick();
+    }
+    if(e.capacity){
+      note(hero,e.seeds.length+' / '+e.capacity+' registered · Single elimination');
+      if((tournamentTab==='Upcoming'||!e.rounds.length)&&/^https:\/\/discord\.com\/channels\/\d+\/\d+\/\d+$/.test(e.signup)){
+        const join=add(hero,'a','Register in Discord ↗','enter');join.href=e.signup;join.target='_blank';join.rel='noopener noreferrer';
+        note(wrap,'Use Join or Leave on the Discord post. A registered fighter and verified /league link are required. The bracket locks when full at or after the start.');
+      }
+    }
+    if(e.champion){
+      const cup=add(wrap,'div','','champ');
+      cup.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 8H3Q3 20 13 20M30 8H37Q37 20 27 20M20 24V32M10 35H30"/><path fill="#d79a44" d="M10 4H30Q30 24 20 24Q10 24 10 4Z"/><path d="M16 32H24"/></svg>';
+      const title=add(cup,'div');add(title,'div',e.sample?'Sample champion':'Tournament champion','kicker');
+      add(title,'strong',e.names[e.champion]);
+    }
+    if(e.rounds.length||e.capacity){
+      board(wrap,e);
+      add(wrap,'div',e.sample?'This example never writes to Gambit or the standings.':'Scores follow Discord sync and may lag. Only confirmed results advance.','fine');
+    }else note(wrap,'Calendar listing · No bracket attached.');
+  }
   function display(root){
-    root.replaceChildren();
+    const oldScroll=root.querySelector('.canvas')?.scrollLeft||0;root.replaceChildren();
     if(view==='Live'){
       note(root,'Scores update after Gambit syncs. Publishing can take a few minutes.');
       for(const f of league.live||[]){
@@ -848,7 +981,7 @@ const fighterUI=(()=>{
         if(f.updated)note(c,'Updated '+new Date(f.updated).toLocaleString());
       }
       if(!league.live?.length)add(root,'p','No open fights right now.');
-    }else if(view==='Events')events(root);
+    }else if(view==='Events'){events(root);const canvas=root.querySelector('.canvas');if(canvas)canvas.scrollLeft=oldScroll;}
     else if(view==='Seasons'){
       if(!league.season){note(root,'Season data unavailable.');return}
       const select=add(root,'select');select.setAttribute('aria-label','Season');
@@ -886,15 +1019,15 @@ const fighterUI=(()=>{
   const pages=['Live','Compare','Seasons','Events','Hall of Fame'];
   let content;
   function hub(name,id){
-    current=null;view=name;start(name);
+    current=null;view=name;start(name==='Events'?'Tournament Center':name);if(name==='Events')tournamentTab='';
     const tabs=add(body,'div','','tabs');
-    for(const label of pages){const btn=button(label,()=>hub(label),'');btn.setAttribute('aria-pressed',label===name);tabs.append(btn)}
+    for(const label of pages){const btn=button(label==='Events'?'Tournaments':label,()=>hub(label),'');btn.setAttribute('aria-pressed',label===name);tabs.append(btn)}
     content=add(body,'div');
     if(name==='Compare')compare(content,id);else display(content);
   }
   const tools=document.createElement('div');tools.id='rogueTools';document.addEventListener('DOMContentLoaded',()=>{const btn=document.getElementById('profilesBtn');btn.replaceWith(tools);tools.prepend(btn)});
   const liveBtn=button('Live',()=>hub('Live'),'');tools.append(liveBtn);
-  for(const label of pages.slice(1))tools.append(button(label,()=>hub(label),''));
+  for(const label of pages.slice(1))tools.append(button(label==='Events'?'Tournaments':label,()=>hub(label),''));
   function update(data){
     profiles=data.profiles||[];league=data.league||{};boards=data.boards||[];
     const n=league.live?.length||0;
