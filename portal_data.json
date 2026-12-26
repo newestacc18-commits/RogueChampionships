@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798287933888",
+      "date": "2026-12-26",
+      "player": "CrazySniper_45",
+      "delta": 5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Win logged by Cowgirl"
+    },
+    {
       "id": "adj-1798287912987",
       "date": "2026-12-26",
       "player": "BIGJuice",
