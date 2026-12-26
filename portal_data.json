@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798287821306",
+      "date": "2026-12-26",
+      "player": "CrazySniper_45",
+      "delta": 5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Win logged by Cowgirl"
+    },
+    {
       "id": "adj-1798287790425",
       "date": "2026-12-26",
       "player": "Miss Flora",
@@ -739,6 +750,12 @@
     },
     {
       "name": "l\u028b\u03b1\u0273",
+      "alderonId": "",
+      "note": "",
+      "division": "Land"
+    },
+    {
+      "name": "CrazySniper_45",
       "alderonId": "",
       "note": "",
       "division": "Land"
