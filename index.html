@@ -4940,5 +4940,129 @@ document.querySelectorAll('#tdm-player-rows td').forEach(cell => {
 });
 document.getElementById('dinoSearch').placeholder = 'Search dinos or aliases (Sarco, Rex…)';
 </script>
+<style>
+#tab-standings .sub-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#tab-standings .sub-tab{font-size:clamp(11px,3.2vw,14px)}
+#officialNote{font-size:13px;color:var(--muted);margin:0 0 12px}
+#leaderboardBody .scope{font-size:12px;color:#b4c3da;line-height:1.45}
+#leaderboardBody .tier{color:#ffd394;font-weight:700}
+#leaderboardBody .fighter{overflow-wrap:anywhere}
+@media(max-width:1000px){
+#leaderboardBody td:nth-child(3){display:block;font-size:13px;border-top:1px solid #2a364b;padding-top:8px}
+#leaderboardBody td:nth-child(7):before{content:"Dinosaur"}
+}
+</style>
+<script>
+// Public results come exclusively from the same boards used by /leaderboard.
+(() => {
+  const el=id=>document.getElementById(id);
+  const body=el('leaderboardBody'), mode=el('lbGameModeFilter'), filter=el('lbFilterSelect');
+  const tabs=document.querySelector('#tab-standings .sub-tabs');
+  const division=document.createElement('button');
+  division.dataset.lb='division';
+  division.className='sub-tab';
+  division.textContent='Division';
+  division.onclick=()=>setLbMode('division');
+  tabs.querySelector('[data-lb="overall"]').after(division);
+  tabs.querySelector('[data-lb="class"]').textContent='Weight';
+  mode.replaceChildren(...['1v1','5v5','TDM'].map(m=>new Option(m,m)));
+  const note=document.createElement('div');
+  note.id='officialNote';
+  note.setAttribute('role','status');
+  body.closest('table').parentElement.before(note);
+  const headers=body.closest('table').tHead.rows[0].cells;
+  headers[2].textContent='Rank & division';
+  headers[3].textContent='Points';
+  headers[6].textContent='Dinosaur';
+  let boards=[], loaded=false, failed=false, pending=false, selection='',raw='';
+  const text=(tag,value,cls='')=>{
+    const node=document.createElement(tag);
+    node.textContent=value;
+    node.className=cls;
+    return node;
+  };
+  const scope=r=>[r.division+' division',r.weight+' class',r.category].filter(Boolean).join(' · ');
+  const rowText=r=>'#'+r.place+' '+r.name+' · '+r.rank+' · '+r.points+' pts · Sets '+r.wins+'–'+r.losses+' · Rounds '+r.rw+'–'+r.rl+' · '+r.dino+' · '+scope(r);
+  const options=()=>boards.filter(b=>b.mode===mode.value && b.kind===lbMode);
+  const selected=()=>options().find(b=>b.label===filter.value);
+  setLbMode=kind=>{
+    lbMode=kind;
+    for(const btn of tabs.querySelectorAll('[data-lb]')) btn.classList.toggle('active',btn.dataset.lb===kind);
+    renderLeaderboard();
+  };
+  renderLeaderboard=()=>{
+    populatePlayerSelects();
+    const candidates=options();
+    const key=JSON.stringify([mode.value,lbMode,candidates.map(b=>b.label)]);
+    if(key!==selection){
+      const prev=filter.value;
+      filter.replaceChildren(...candidates.map(b=>new Option(b.label,b.label)));
+      if(candidates.some(b=>b.label===prev)) filter.value=prev;
+      selection=key;
+    }
+    el('lbFilterWrap').style.display=lbMode==='overall'||!candidates.length?'none':'block';
+    const rows=selected()?.entries||[];
+    note.textContent=(!loaded ? (failed?'Standings unavailable. Retrying…':'Loading Gambit standings…') :
+      (failed?'Refresh delayed · Last synced results · ':'')+
+      (lbMode==='overall'?'Best record per fighter':lbMode==='dino'?'Places restart for each division and weight class':'Gambit standings')+' · W–L');
+    const fragment=document.createDocumentFragment();
+    if(!rows.length){
+      const cell=fragment.appendChild(document.createElement('tr')).insertCell();
+      cell.colSpan=7;
+      cell.textContent=loaded?'No ranked records for this selection.':'—';
+    }
+    for(const r of rows){
+      const tr=fragment.appendChild(document.createElement('tr'));
+      tr.insertCell().append(text('strong','#'+r.place));
+      tr.insertCell().append(text('strong',r.name,'fighter'));
+      const rank=tr.insertCell();
+      rank.append(text('span',r.rank,'tier'),text('span','  ·  '+scope(r),'scope'));
+      tr.insertCell().append(text('strong',String(r.points)),' pts');
+      tr.insertCell().textContent=r.wins+'W – '+r.losses+'L';
+      tr.insertCell().textContent=r.rw+'W – '+r.rl+'L';
+      tr.insertCell().textContent=r.dino||'Unspecified';
+    }
+    body.replaceChildren(fragment);
+    const grid=el('allDinoBoardsGrid');
+    grid.replaceChildren();
+    for(const b of boards.filter(b=>b.kind==='dino' && b.mode===mode.value)){
+      const card=text('div','','panel');
+      card.append(text('strong',b.label));
+      for(const r of b.entries.filter(r=>r.place<=5)) card.append(text('p',rowText(r)));
+      grid.append(card);
+    }
+    if(!grid.children.length) grid.textContent='No assigned dinosaur records for this mode.';
+  };
+  copyDiscordStandings=button=>{
+    const board=selected();
+    if(!board) return showToast('No ranked records for this selection.');
+    const lines=board.entries.map(rowText);
+    return copyDiscordText(['Rogue Championships · '+board.mode+' · '+board.label,...lines].join('\n'),button);
+  };
+  async function refresh(){
+    if(pending) return;
+    pending=true;
+    const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),15000);
+    try{
+      const res=await fetch('./standings.json?t='+Date.now(),{cache:'no-store',signal:controller.signal});
+      if(!res.ok) throw Error('Standings unavailable');
+      const next=await res.text();
+      if(next===raw && !failed) return;
+      const data=JSON.parse(next);
+      if(data.version!==1||!Array.isArray(data.boards)||!data.boards.every(b=>Array.isArray(b.entries))) throw Error('Invalid standings');
+      boards=data.boards;
+      loaded=true; failed=false; raw=next;
+      renderLeaderboard();
+    }catch(e){
+      failed=true;
+      renderLeaderboard();
+    }finally{clearTimeout(timer);pending=false}
+  }
+  renderLeaderboard();
+  refresh();
+  setInterval(()=>{if(!document.hidden) refresh()},30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh()});
+})();
+</script>
 </body>
 </html>
