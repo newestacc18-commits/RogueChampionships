@@ -407,30 +407,90 @@
       table { min-width: 680px; }
     }
   </style>
+<style>
+:root{color-scheme:dark;--muted:#a5b2c9}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;justify-content:center;text-align:left;gap:12px;padding:22px 10px;background:linear-gradient(115deg,#26151e,#121725 60%,#161b29);border:0}
+header h1{font:800 clamp(20px,5vw,29px)/1.25 system-ui;letter-spacing:-.7px;margin:0;color:#f8fafc}
+.league{font:bold 10px system-ui;letter-spacing:2.4px;color:#ff7772;margin-bottom:3px}
+.container{padding-top:0}
+.nav-tabs{position:sticky;top:0;z-index:20;background:#0b0e14;padding:0;gap:0;display:grid;grid-template-columns:1.25fr 1fr .85fr .85fr;margin-bottom:18px}
+.nav-tab,.nav-tab.active{border:0;border-radius:0;padding:15px 1px;min-width:0}
+.nav-tab.active{background:linear-gradient(transparent,#ff514e12);box-shadow:inset 0 -3px #ff514e}
+html{scroll-padding-top:64px}
+.panel h2{font-weight:750;letter-spacing:-.35px}
+.count{display:inline-block;vertical-align:middle;color:#ff938d;background:#ff514e1a;border-radius:7px;font-size:13px;margin-left:10px;padding:3px 8px}
+.finder,.ruleTools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.finder{display:grid;grid-template-columns:1fr 1fr}
+.ruleTools{margin:12px 0 0}
+select,.finder input,#lbFilterSelect{background:#171f2d!important;color:#eff4ff;border:1px solid #344056;border-radius:9px;padding:10px;min-width:0!important;width:100%;max-width:100%;font-size:14px;min-height:42px}
+#tab-admin>select{margin-bottom:16px}
+.sub-tabs{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px}
+.sub-tab{padding:10px 1px;font-size:13px}
+.sub-tab.active{background:#442128;color:#ffb9b5;border-color:#aa464a}
+summary{cursor:pointer;padding:16px 0;font-weight:bold}
+details{margin-top:12px;border-top:1px solid #334055}
+#allDinoBoardsGrid{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))!important}
+#leaderboardBody tr:first-child td:first-child{color:#ffd47c}
+#leaderboardBody .rank-badge{white-space:normal;filter:brightness(1.28)}
+#historyBody button{min-height:34px;margin:3px 0}
+@media(max-width:1000px){
+#tab-standings>.panel,#tab-history>.panel{background:none;border:0;padding:0;box-shadow:none}
+table:has(#leaderboardBody),table:has(#historyBody),#leaderboardBody,#historyBody{display:block;min-width:0;width:100%}
+table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
+#leaderboardBody tr,#historyBody tr{display:grid;align-items:center;background:#141b28;border:1px solid #283345;border-radius:14px;padding:14px;margin-bottom:12px;gap:10px 6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#leaderboardBody td,#historyBody td{padding:0;border:0;white-space:normal;overflow-wrap:anywhere;font-size:14px;text-align:left}
+#leaderboardBody td:first-child{grid-area:1/1;color:#adbad1}
+#leaderboardBody td:nth-child(2){grid-area:1/1/2/3;padding-left:36px;font-size:16px}
+#leaderboardBody td:nth-child(4){grid-area:1/3;text-align:right;font-size:12px;color:#b0bdd3}
+#leaderboardBody td:nth-child(4) strong{display:block;font-size:21px;color:white;line-height:1}
+#leaderboardBody td:nth-child(4) :is(span,br){display:none}
+#leaderboardBody td:nth-child(3){grid-area:3/1/4/4;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#leaderboardBody .rank-badge{display:block;font-size:11px;line-height:1.4;padding:4px;text-align:center}
+#leaderboardBody td:nth-child(3)>div{text-align:center}
+#leaderboardBody .progress-wrap{width:100%;margin:3px 0 0;height:3px}
+#leaderboardBody td:nth-child(n+5){grid-row:2;font-size:13px;align-self:start}
+#leaderboardBody td:nth-child(n+5):before,#historyBody td:nth-child(4):before,#historyBody td:nth-child(5):before{display:block;color:#a4b4cd;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+#leaderboardBody td:nth-child(5):before{content:"Sets"}
+#leaderboardBody td:nth-child(6):before{content:"Rounds"}
+#leaderboardBody td:nth-child(7):before{content:"Main dino"}
+#historyBody td:nth-child(1){font-size:12px;color:#aab8cc}
+#historyBody td:nth-child(2){grid-column:2/4;text-align:right;color:#cad3e4;font-size:12px}
+#historyBody td:nth-child(3),#historyBody td:nth-child(6),#leaderboardBody td[colspan],#historyBody td[colspan]{grid-column:1/-1}
+#historyBody td:nth-child(4):before{content:"Score"}
+#historyBody td:nth-child(5){grid-column:2/4}
+#historyBody td:nth-child(5):before{content:"Point change"}
+#historyFilterBar{grid-template-columns:1fr}
+.form-grid>*,.field,.section,.panel{min-width:0}
+}
+@media(max-width:1000px){
+#classesGrid{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+#tab-admin table,#tab-admin tbody{display:block;width:100%;min-width:0}
+#tab-admin thead{display:none}
+#tab-admin tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #344056;border-radius:10px;padding:10px;margin:10px 0;gap:8px}
+#tab-admin td{white-space:normal;overflow-wrap:anywhere;padding:2px!important;border:0;text-align:left}
+#rosterBody td,#tdm-player-rows td:last-child{grid-column:1/-1}
+#rosterBody td:nth-child(4):before{content:"Sets   ";color:var(--muted)}
+#rosterBody td:nth-child(5):nth-last-child(3):before{content:"Rounds   ";color:var(--muted)}
+#tdm-player-rows input:not([type=checkbox]){width:100%!important;min-width:0;min-height:38px}
+#tdm-player-rows td:before{display:block;content:attr(data-label);color:var(--muted);font-size:12px;margin-bottom:3px}
+}
+</style>
 </head>
 <body>
 
 <header>
-  <div class="badge-top">Path of Titans Competitive League</div>
-  <h1>Rogue Championship Fights</h1>
-  <p>Official weight classes, 10-round set scoring calculator, Copper-to-Zenith rank ladder, and live fighter &amp; dinosaur leaderboards.</p>
-  <div class="stats-bar">
-    <div class="stat-pill"><strong>14</strong> Total Classes</div>
-    <div class="stat-pill"><strong>7</strong> Land &bull; <strong>2</strong> Air PvP &bull; <strong>5</strong> Aquatic</div>
-    <div class="stat-pill"><strong>10-Round</strong> Sets (+1/Rd, +5 Win, -5 Loss)</div>
-  </div>
-  <div class="top-actions">
-    <button class="primary" onclick="copyDiscordRules()">Copy Discord Rules &amp; Classes</button>
-  </div>
+  <svg width="42" height="48" viewBox="0 0 42 48" aria-hidden="true"><path fill="#ff514e" d="M1 3h40l-4 30-16 13L5 33z"/><path fill="#131823" d="M7 9h28l-2 14-8 3 6 6-6 5-10-15 11-3 .5-3H15l1 5-6 8z"/></svg>
+  <div><div class="league">PATH OF TITANS</div><h1>Rogue Championships</h1></div>
 </header>
-
 <div class="container">
-  <div class="nav-tabs">
-    <button class="nav-tab active" data-tab="standings">Standings &amp; Logs</button>
-    <button class="nav-tab" data-tab="admin">Admin &amp; Manual Editor</button>
-    <button class="nav-tab" data-tab="rules">Rules &amp; Rank Ladders</button>
-  </div>
-
+  <nav class="nav-tabs" aria-label="League">
+    <button class="nav-tab active" data-tab="standings">Standings</button>
+    <button class="nav-tab" data-tab="history">History</button>
+    <button class="nav-tab" data-tab="rules">Rules</button>
+    <button class="nav-tab" data-tab="admin">Admin</button>
+  </nav>
+  <div class="section" id="tab-history"></div>
   <!-- Rules content is moved into its tab after the complete page is parsed. -->
   <div id="tab-rules" class="section">
     <div class="filter-bar">
@@ -492,7 +552,7 @@
     <div class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
         <div>
-          <h2>Overall &amp; Division Standings</h2>
+          <h2>Fighter standings</h2>
           <p class="sub" style="margin-bottom:0;">Compare overall points and Land, Aquatic, and Air rank ladders; filter by weight class or dinosaur.</p>
         </div>
         <div id="backupControls" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
@@ -504,9 +564,9 @@
       </div>
 
       <div class="sub-tabs">
-        <button class="sub-tab active" data-lb="overall" onclick="setLbMode('overall')">Overall Standings</button>
-        <button class="sub-tab" data-lb="class" onclick="setLbMode('class')">By Weight Class</button>
-        <button class="sub-tab" data-lb="dino" onclick="setLbMode('dino')">By Dinosaur</button>
+        <button class="sub-tab active" data-lb="overall" onclick="setLbMode('overall')">Overall</button>
+        <button class="sub-tab" data-lb="class" onclick="setLbMode('class')">Weight class</button>
+        <button class="sub-tab" data-lb="dino" onclick="setLbMode('dino')">Dinosaur</button>
       </div>
 
       <div id="lbFilterWrap" style="margin-bottom:1rem; display:none;">
@@ -532,7 +592,7 @@
     </div>
 
     <div class="panel">
-      <h2>Recent Match &amp; Adjustment History</h2>
+      <h2>Match history &amp; adjustments</h2>
       <div style="overflow-x:auto;">
         <table>
           <thead>
@@ -1330,7 +1390,7 @@
     const tbody = document.getElementById("leaderboardBody");
 
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:1.5rem;">No matches recorded for this view yet. Log a 10-round set above to populate the leaderboard.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:1.5rem;">No results for these filters yet.</td></tr>`;
       return;
     }
 
@@ -1365,7 +1425,7 @@
         <tr>
           <td>${m.date}</td>
           <td>${m.division} &bull; ${m.weightClass}</td>
-          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser} (${m.loserDino})</td>
+          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser}${m.loserDino ? " (" + m.loserDino + ")" : ""}</td>
           <td>${m.winRounds} – ${m.lossRounds}</td>
           <td><span class="pts-pos">+${m.winDelta}</span> / <span class="${m.lossDelta >= 0 ? "pts-pos" : "pts-neg"}">${m.lossDelta >= 0 ? "+" + m.lossDelta : m.lossDelta}</span></td>
           <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('match', '${m.id}')">Undo</button></td>
@@ -1977,6 +2037,8 @@
   }
 
   function filterHistoryForFighter(name) {
+    document.querySelector('[data-tab="history"]').click();
+    document.getElementById('histSearchInput').value = '';
     const fSel = document.getElementById("histFighterSelect");
     if (fSel) {
       fSel.value = name;
@@ -2086,7 +2148,7 @@
         <tr>
           <td>${m.date}</td>
           <td>${m.division} &bull; ${m.weightClass}</td>
-          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser} (${m.loserDino})</td>
+          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser}${m.loserDino ? " (" + m.loserDino + ")" : ""}</td>
           <td>${m.winRounds} – ${m.lossRounds}</td>
           <td><span class="pts-pos">+${m.winDelta}</span> / <span class="${m.lossDelta >= 0 ? "pts-pos" : "pts-neg"}">${m.lossDelta >= 0 ? "+" + m.lossDelta : m.lossDelta}</span></td>
           <td><button style="padding:0.25rem 0.6rem; font-size:0.78rem;" onclick="deleteEntry('match', '${m.id}')">Undo</button></td>
@@ -2367,7 +2429,7 @@
 
     if (tbody) {
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:1.5rem;">No matches recorded for this view yet. Log a 10-round set above to populate the leaderboard.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:1.5rem;">No results for these filters yet.</td></tr>`;
       } else {
         tbody.innerHTML = list.map((p, idx) => {
           const prof = fighterMap[p.name.toLowerCase()];
@@ -2458,7 +2520,7 @@
         <tr>
           <td>${m.date}</td>
           <td>${m.division} &bull; ${m.weightClass} <span style="color:var(--muted); font-size:0.78rem;">(${modeLabel})</span></td>
-          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser} (${m.loserDino})</td>
+          <td><strong>${m.winner}</strong> (${m.winnerDino}) def. ${m.loser}${m.loserDino ? " (" + m.loserDino + ")" : ""}</td>
           <td>${m.winRounds} – ${m.lossRounds}</td>
           <td><span class="pts-pos">+${m.winDelta}</span> / <span class="${m.lossDelta >= 0 ? "pts-pos" : "pts-neg"}">${m.lossDelta >= 0 ? "+" + m.lossDelta : m.lossDelta}</span></td>
           <td>
@@ -2830,7 +2892,7 @@
     renderRoster = function(...args) {
       const res = origRenderRoster.apply(this, args);
       const fighters = (typeof state !== "undefined" && Array.isArray(state.fighters)) ? state.fighters : [];
-      const tbody = document.querySelector("#rosterTableBody, #rosterBody, table tbody");
+      const tbody = document.querySelector("#rosterTableBody, #rosterBody");
       if (!tbody) return res;
       Array.from(tbody.querySelectorAll("tr")).forEach((tr, idx) => {
         const f = fighters[idx];
@@ -3918,9 +3980,7 @@
   }
 
   function renderEnhancedHistory() {
-    const historySection = Array.from(document.querySelectorAll("section, div")).find((el) =>
-      (el.textContent || "").includes("Recent Match & Adjustment History")
-    );
+    const historySection = document.getElementById("historyBody")?.closest(".panel");
     if (!historySection) return;
 
     const history = loadJson(HISTORY_KEY, []);
@@ -4166,9 +4226,7 @@
   }
 
   function renderEnhancedHistory() {
-    const historySection = Array.from(document.querySelectorAll("section, div")).find((el) =>
-      (el.textContent || "").includes("Recent Match & Adjustment History")
-    );
+    const historySection = document.getElementById("historyBody")?.closest(".panel");
     if (!historySection) return;
 
     const history = loadJson(HISTORY_KEY, []);
@@ -4799,5 +4857,88 @@ function record5v5TdmMatch(matchData, state) {
   </script>
   </section>
   
+<script>
+// Layout only. Keep existing renderers and their controls attached.
+document.addEventListener('DOMContentLoaded', () => {
+  const byId = id => document.getElementById(id);
+  const board = byId('leaderboardBody');
+  const panel = board.closest('.panel');
+  byId('tab-history').append(byId('historyBody').closest('.panel'));
+  document.querySelectorAll('.nav-tab').forEach(button => {
+    button.addEventListener('click', () => window.scrollTo(0,0));
+  });
+  panel.querySelector('p.sub')?.remove();
+  const mode = byId('lbGameModeFilter');
+  mode.setAttribute('aria-label','Game mode');
+  const filters = mode.parentElement;
+  filters.classList.add('finder');
+  filters.querySelector('label').remove();
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.placeholder = 'Find a fighter';
+  search.setAttribute('aria-label',search.placeholder);
+  filters.prepend(search);
+  byId('lbFilterSelect').setAttribute('aria-label','Standings filter');
+  const count = document.createElement('span');
+  count.className = 'count';
+  count.setAttribute('role','status');
+  panel.querySelector('h2').append(count);
+  const empty = document.createElement('p');
+  empty.textContent = 'No fighter found. Try a shorter name or clear the search.';
+  board.closest('table').after(empty);
+  function filterRows() {
+    const query = search.value.trim().toLowerCase();
+    let n = 0;
+    for (const row of board.rows) {
+      if (row.cells.length < 7) continue;
+      const name = row.cells[1].querySelector('strong').textContent;
+      row.hidden = !name.toLowerCase().includes(query);
+      if (!row.hidden) n++;
+      const code = row.querySelector('code');
+      if (code && !code.textContent.trim()) {
+        const meta = code.parentElement;
+        meta.firstChild.textContent = '';
+        code.remove();
+        if(!meta.textContent.trim()) meta.hidden = true;
+      }
+    }
+    count.textContent = n;
+    empty.hidden = n > 0 || !query || !board.querySelector('td:nth-child(2)');
+  }
+  search.addEventListener('input',filterRows);
+  new MutationObserver(filterRows).observe(board,{childList:true});
+  filterRows();
+  const dino = byId('allDinoBoardsWrap');
+  const fold = document.createElement('details');
+  fold.innerHTML = '<summary>All dinosaur leaderboards</summary>';
+  dino.before(fold);
+  fold.append(dino);
+  dino.querySelector('h3').remove();
+  const rules = byId('tab-rules');
+  const ranks = rules.lastElementChild;
+  const tools = document.createElement('div');
+  tools.className = 'ruleTools';
+  tools.innerHTML = '<button>Rank ladders</button><button>Copy Discord rules &amp; classes</button>';
+  tools.firstChild.onclick = () => ranks.scrollIntoView();
+  tools.lastChild.onclick = () => copyDiscordRules();
+  rules.firstElementChild.append(tools);
+  const admin = byId('tab-admin');
+  const jump = document.createElement('select');
+  jump.setAttribute('aria-label','Jump to admin tool');
+  jump.add(new Option('Jump to an admin tool…',''));
+  const sections = [...admin.children].filter(el => el.querySelector('h2'));
+  sections.forEach((el,i) => jump.add(new Option(el.querySelector('h2').textContent,i)));
+  jump.onchange = () => {
+    if (jump.value !== '') sections[jump.value].scrollIntoView();
+    jump.value = '';
+  };
+  admin.prepend(jump);
+});
+document.querySelectorAll('#tdm-player-rows td').forEach(cell => {
+  cell.dataset.label = cell.closest('table').tHead.rows[0].cells[cell.cellIndex].textContent;
+  cell.firstElementChild?.setAttribute('aria-label',cell.dataset.label);
+});
+document.getElementById('dinoSearch').placeholder = 'Search dinos or aliases (Sarco, Rex…)';
+</script>
 </body>
 </html>
