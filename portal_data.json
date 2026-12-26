@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798287586540",
+      "date": "2026-12-26",
+      "player": "Miss Flora",
+      "delta": 5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Win logged by Cowgirl"
+    },
+    {
       "id": "adj-1798252980996",
       "date": "2026-12-26",
       "player": "Ghost",
@@ -598,6 +609,12 @@
       "name": "Ivan",
       "alderonId": "922-138-509",
       "note": ""
+    },
+    {
+      "name": "Miss Flora",
+      "alderonId": "",
+      "note": "",
+      "division": "Land"
     }
   ]
 }
