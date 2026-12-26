@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798252800637",
+      "date": "2026-12-26",
+      "player": "\ud80c\udda9\u265b\ud80c\uddaa \ud835\udc0a\ud835\udc08\ud835\udc0d\ud835\udc06 \ud835\udc18\ud835\udc00\ud835\udc12\ud835\udc12 \ud80c\udda9\u265b\ud80c\uddaa",
+      "delta": 5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Win logged by Cowgirl"
+    },
+    {
       "id": "adj-1798252719174",
       "date": "2026-12-26",
       "player": "BIGJuice",
