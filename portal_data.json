@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798287634818",
+      "date": "2026-12-26",
+      "player": "l\u028b\u03b1\u0273",
+      "delta": -5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Loss logged by Cowgirl"
+    },
+    {
       "id": "adj-1798287622841",
       "date": "2026-12-26",
       "player": "Miss Flora",
