@@ -19,6 +19,17 @@
   ],
   "adjustments": [
     {
+      "id": "adj-1798252705516",
+      "date": "2026-12-26",
+      "player": "dinoboi247",
+      "delta": -5,
+      "division": "Land",
+      "dino": "",
+      "species": "",
+      "weightClass": "",
+      "reason": "Loss logged by Cowgirl"
+    },
+    {
       "id": "adj-1798252684647",
       "date": "2026-12-26",
       "player": "BIGJuice",
@@ -483,6 +494,12 @@
       "name": "ItsPh4nt0m",
       "alderonId": "268-805-389",
       "note": "land"
+    },
+    {
+      "name": "dinoboi247",
+      "alderonId": "",
+      "note": "",
+      "division": "Land"
     }
   ]
 }
