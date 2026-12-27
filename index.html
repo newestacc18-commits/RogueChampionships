@@ -482,6 +482,12 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
 #profileBody .beltMedal span{display:inline-block;animation:crownGlow 2.5s infinite alternate}
 @keyframes crownGlow{to{color:white;text-shadow:0 0 14px #ffbd26;transform:scale(1.18)}}
 @media(prefers-reduced-motion:reduce){#profileBody .beltMedal span{animation:none}}
+</style><style>
+#profileBody .prestigeLegend{outline:3px double #f5bf65;outline-offset:-5px;box-shadow:0 0 20px #f5bf6535}
+#profileBody .prestigeLegend h2{color:#ffdf99}
+#profileBody .prestigeAura{box-shadow:0 0 13px var(--accent)}
+@media(prefers-reduced-motion:no-preference){#profileBody .prestigeAura{animation:prestigeLight 2.3s ease-in-out infinite alternate}}
+@keyframes prestigeLight{from{box-shadow:0 0 6px var(--accent)}to{box-shadow:0 0 26px var(--accent),inset 0 0 16px var(--accent)}}
 </style></head>
 <body>
 <style>
@@ -808,13 +814,16 @@ const fighterUI=(()=>{
       const [accent,dark,ink,mascot]=skins[selected],index=portraits.indexOf(active?.signature),tile=index>=0?index:mascot;
       for(const [k,val] of Object.entries({accent,dark,ink,division:lineColors[active?.division]||accent}))hero.style.setProperty('--'+k,val);
       hero.replaceChildren();
+      if(artPath(p,'Background'))hero.style.background='linear-gradient(90deg,#090d19de,transparent),url("'+artPath(p,'Background')+'") center / cover';
+      if(p.aura)hero.classList.add('prestigeAura');
+      if(p.legend)hero.classList.add('prestigeLegend');
       const portrait=add(hero,'div','','beast');
       if(skinPath(p)){
         const photo=add(portrait,'img');photo.src=skinPath(p);photo.alt='';photo.style.cssText='width:100%;height:100%;object-fit:cover';photo.onerror=()=>photo.remove();
       }
       portrait.style.setProperty('--x',(tile%6)*20+'%');portrait.style.setProperty('--y',Math.floor(tile/6)*20+'%');
       portrait.setAttribute('aria-hidden','true');
-      note(hero,(heldBy(p.id).length?'♛ CHAMPION':'ROGUE')+'  /  '+selected.toUpperCase());hero.append(h);
+      note(hero,(p.legend?'★ HALL OF FAME':heldBy(p.id).length?'♛ CHAMPION':'ROGUE')+'  /  '+selected.toUpperCase());hero.append(h);
       crest(hero,active);
       add(hero,'div',active?.division||'Rogue 1v1','divisionBand');
       buttons.forEach(([v,b])=>b.setAttribute('aria-pressed',v===selected||v===active?.division));
@@ -1004,7 +1013,8 @@ const fighterUI=(()=>{
       add(wrap,'div',e.sample?'This example never writes to Gambit or the standings.':'Scores follow Discord sync and may lag. Only confirmed results advance.','fine');
     }else note(wrap,'Calendar listing · No bracket attached.');
   }
-  const skinPath=p=>p?.outfit&&/^[A-Za-z0-9_-]+$/.test(p.outfit.key)?'looks/'+p.outfit.key+'.webp':p?.skin&&/^[a-f0-9]{24}$/.test(p.id)?'skins/'+p.id+'.webp?v='+encodeURIComponent(p.skin):'';
+  const artPath=(p,k)=>/^[a-f0-9]{32}$/.test(p?.art?.[k])?'skins/'+p.art[k]+'.webp':'';
+  const skinPath=p=>artPath(p,'Portrait')?artPath(p,'Portrait'):p?.outfit&&/^[A-Za-z0-9_-]+$/.test(p.outfit.key)?'looks/'+p.outfit.key+'.webp':p?.skin&&/^[a-f0-9]{24}$/.test(p.id)?'skins/'+p.id+'.webp?v='+encodeURIComponent(p.skin):'';
   const beltLabel=t=>t.division+' · '+(t.weight||'Division');
   const heldBy=id=>(league.belts||[]).filter(t=>t.id===id);
   function honors(root,p){
@@ -1144,7 +1154,7 @@ const fighterUI=(()=>{
       const grad=ctx.createLinearGradient(0,0,800,920);grad.addColorStop(0,dark);grad.addColorStop(1,'#090d18');
       ctx.fillStyle=grad;ctx.fillRect(0,0,800,1050);
       const load=src=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src});
-      const custom=skinPath(p)?await load(skinPath(p)):null;
+      const custom=(artPath(p,'Card')?await load(artPath(p,'Card')):null)||(skinPath(p)?await load(skinPath(p)):null);
       const wild=custom||await load(getComputedStyle(panel).getPropertyValue('--wild').trim().replace(/^url\(["']?|["']?\)$/g,''));
       if(wild){
         const tile=portraits.indexOf(p.signature);
@@ -1253,6 +1263,9 @@ const fighterUI=(()=>{
         }
       };select.onchange();
     }else if(view==='Hall of Fame'){
+      const legends=profiles.filter(p=>p.legend);
+      if(legends.length)add(root,'h3','Zenith · Opal · Wyvern');
+      for(const p of legends){const c=block(root);link(c,p.id,p.name);note(c,'★ Hall of Fame')}
       add(root,'h3','Current division champions');
       const champs=profiles.filter(p=>p.champions.length);
       if(!champs.length)note(root,'No division champions yet.');
