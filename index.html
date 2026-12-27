@@ -414,7 +414,7 @@ header{display:flex;align-items:center;justify-content:center;text-align:left;ga
 header h1{font:800 clamp(20px,5vw,29px)/1.25 system-ui;letter-spacing:-.7px;margin:0;color:#f8fafc}
 .league{font:bold 10px system-ui;letter-spacing:2.4px;color:#ff7772;margin-bottom:3px}
 .container{padding-top:0}
-.nav-tabs{position:sticky;top:0;z-index:20;background:#0b0e14;padding:0;gap:0;display:grid;grid-template-columns:1.25fr 1fr .85fr .85fr;margin-bottom:18px}
+.nav-tabs{position:sticky;top:0;z-index:20;background:#0b0e14;padding:0;gap:0;display:grid;grid-template-columns:1.35fr .85fr 1fr .82fr .95fr;margin-bottom:18px}
 .nav-tab,.nav-tab.active{border:0;border-radius:0;padding:15px 1px;min-width:0}
 .nav-tab.active{background:linear-gradient(transparent,#ff514e12);box-shadow:inset 0 -3px #ff514e}
 html{scroll-padding-top:64px}
@@ -476,7 +476,13 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
 #tdm-player-rows td:before{display:block;content:attr(data-label);color:var(--muted);font-size:12px;margin-bottom:3px}
 }
 </style>
-</head>
+<style>
+@media(max-width:440px){.nav-tabs .nav-tab{font-size:clamp(10px,3.2vw,13px);letter-spacing:0}}
+#profileBody .beltMedal{margin:10px 0;padding:10px 16px;text-align:center;color:#ffe8ac;font-weight:800;border:2px solid #ca9248;background:linear-gradient(105deg,#211507,#634620,#251803,#654318,#1c1109);border-radius:28px 8px;overflow-wrap:anywhere}
+#profileBody .beltMedal span{display:inline-block;animation:crownGlow 2.5s infinite alternate}
+@keyframes crownGlow{to{color:white;text-shadow:0 0 14px #ffbd26;transform:scale(1.18)}}
+@media(prefers-reduced-motion:reduce){#profileBody .beltMedal span{animation:none}}
+</style></head>
 <body>
 <style>
 button.pLink{padding:0;background:none;color:inherit;border:none;text-align:left;white-space:normal;overflow-wrap:anywhere;font:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ff777283}
@@ -648,7 +654,9 @@ const fighterUI=(()=>{
     h.before(button('‹ All fighters',directory,'pBack'));
     if(!p){add(body,'small','No linked profile available for this name.');return}
     banner(p,h);honors(body,p);cards(p);
+    if(p.fighterTitle)add(body,'strong',p.fighterTitle,'gilt');
     const shop=add(body,'div','','pBlock');
+    add(shop,'a','Open rewards shop ↗','pLink').href='shop.html';
     add(shop,'strong',p.outfit?p.outfit.dino+' · '+p.outfit.skin+' · '+p.outfit.tier:'Rogue Rewards');
     add(shop,'small','Earn 50 Rogue Coins per approved win and 20 per loss. Use /wallet, /shop and /inventory in Discord. Dinosaurs cost 100 RC. Skins are separate, including Default at 20 RC.');
     if(p.outfit && /^https:\/\/(pathoftitans\.wiki|path-of-titans\.fandom\.com)\//.test(p.outfit.source)){
@@ -736,6 +744,9 @@ const fighterUI=(()=>{
   const note=(root,text)=>add(root,'small',text);
   const record=r=>r.w+'–'+r.l;
   const skins={
+    'Blood Moon':['#ff7996','#47112c','#bd1246',1],
+    Abyss:['#72e5f4','#081639','#125586',3],
+    'Crown Gold':['#ffda82','#51320c','#a87d29',0],
     Crimson:['#ff9087','#741621','#cf2939',0],
     'Black Swan':['#dbc2ff','#392453','#8757bf',1],
     Glacier:['#90e7ff','#103b59','#278ecc',3],
@@ -777,7 +788,7 @@ const fighterUI=(()=>{
   function banner(p,h){
     const hero=add(body,'div','','banner');h.before(hero);
     const controls=add(body,'details','','tryArt');add(controls,'summary','Preview banners');
-    let selected=Object.hasOwn(skins,p.banner)?p.banner:'Crimson';
+    let selected=heldBy(p.id).length&&!['Abyss','Blood Moon'].includes(p.banner)?'Crown Gold':Object.hasOwn(skins,p.banner)?p.banner:'Crimson';
     const divisions=[...p.divisions].sort((a,b)=>b.points-a.points||b.sets-a.sets);
     let active=divisions[0];
     const buttons=[];
@@ -789,7 +800,7 @@ const fighterUI=(()=>{
         tabs.append(btn);buttons.push([v,btn]);
       }
     }
-    choices(Object.keys(skins),v=>selected=v,'Banner theme');
+    choices(Object.keys(skins).filter(k=>k!=='Crown Gold'||heldBy(p.id).length),v=>selected=v,'Banner theme');
     if(divisions.length>1)choices(divisions.map(d=>d.division),v=>active=divisions.find(d=>d.division===v),'Division record');
     const caption=note(controls,'');
     note(controls,'Game headshots © Alderon Games · via Potservers. Triceratops uses Eotriceratops.');
@@ -803,7 +814,7 @@ const fighterUI=(()=>{
       }
       portrait.style.setProperty('--x',(tile%6)*20+'%');portrait.style.setProperty('--y',Math.floor(tile/6)*20+'%');
       portrait.setAttribute('aria-hidden','true');
-      note(hero,'ROGUE  /  '+selected.toUpperCase());hero.append(h);
+      note(hero,(heldBy(p.id).length?'♛ CHAMPION':'ROGUE')+'  /  '+selected.toUpperCase());hero.append(h);
       crest(hero,active);
       add(hero,'div',active?.division||'Rogue 1v1','divisionBand');
       buttons.forEach(([v,b])=>b.setAttribute('aria-pressed',v===selected||v===active?.division));
@@ -997,7 +1008,10 @@ const fighterUI=(()=>{
   const beltLabel=t=>t.division+' · '+(t.weight||'Division');
   const heldBy=id=>(league.belts||[]).filter(t=>t.id===id);
   function honors(root,p){
-    for(const t of heldBy(p.id))add(root,'div','♛ '+beltLabel(t)+' · '+t.defenses+' defenses','gilt');
+    for(const t of heldBy(p.id)){
+      const belt=add(root,'div','','beltMedal');add(belt,'span','♛');
+      belt.append('  '+beltLabel(t)+' champion · '+t.defenses+' defenses');
+    }
     const rivals=[...(p.rivals||[])].filter(r=>r.l).sort((a,b)=>b.l-a.l||a.w-b.w);
     if(rivals.length){
       const box=add(root,'details');add(box,'summary','Toughest opponents · by losses');
@@ -1112,6 +1126,7 @@ const fighterUI=(()=>{
     add(details,'summary','Trading card & season recaps');
     const options=add(details,'select');options.setAttribute('aria-label','Card edition');
     options.add(new Option('Fighter trading card','0'));
+    if(heldBy(p.id).length)options.add(new Option('Champion victory poster','victory'));
     const seasons=[league.season,...(league.archive||[])].filter(s=>s?.rows?.some(r=>r.id===p.id));
     for(const [i,s] of seasons.entries())options.add(new Option('Season '+s.number+' recap',i+1));
     if(!seasons.length)note(details,'Season editions unlock with a confirmed set.');
@@ -1120,6 +1135,7 @@ const fighterUI=(()=>{
     async function render(){
       const token=++rev;
       download.removeAttribute('href');
+      const victory=options.value==='victory';
       const season=seasons[Number(options.value)-1];
       const c=node('canvas');c.width=800;c.height=1050;c.style.cssText='display:block;width:100%;max-width:400px;margin:12px auto;border-radius:16px';
       const ctx=c.getContext('2d');
@@ -1163,13 +1179,26 @@ const fighterUI=(()=>{
           label(396,'NO SIGNATURE RECORDED',25);
         }
       }
-      ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.strokeRect(16,16,768,1018);
+      ctx.strokeStyle=accent;ctx.lineWidth=4;
+      if(p.border||victory){
+        const metal=ctx.createLinearGradient(0,0,800,1050);
+        const tones=(!victory&&p.border==='Frost Steel')?['#39526b','#b8d8ff','#fff','#648aa7']:['#89460c','#ffd067','#ffffdd','#936319'];
+        for(let i=0;i<13;i++)metal.addColorStop(i/12,tones[i%4]);
+        ctx.lineWidth=15;ctx.strokeStyle=metal;
+      }
+      ctx.strokeRect(16,16,768,1018);
       function label(y,text,size,color='#fff'){
         ctx.fillStyle=color;ctx.font='900 '+size+'px sans-serif';ctx.textAlign='center';ctx.fillText(text,400,y,705);
       }
-      label(68,'ROGUE   /   '+(season?'SEASON '+season.number+' RECAP':'FIGHTER SERIES'),32,accent);
+      label(68,victory?'♛   ROGUE   /   CHAMPION':'ROGUE   /   '+(season?'SEASON '+season.number+' RECAP':'FIGHTER SERIES'),32,accent);
       label(625,p.name,76);
-      if(season){
+      if(victory){
+        const t=heldBy(p.id)[0];
+        label(710,beltLabel(t).toUpperCase(),46,'#fddd91');
+        label(796,'REIGNING CHAMPION',50);
+        label(884,t.defenses+' DEFENSES    /    '+wl(p),36);
+        label(978,p.fighterTitle||p.outfit?.skin||p.signature,38,'#fddd91');
+      }else if(season){
         const rows=season.rows.filter(r=>r.id===p.id);
         label(696,rows.reduce((a,r)=>a+r.w,0)+' WINS    /    '+rows.reduce((a,r)=>a+r.l,0)+' LOSSES',34,accent);
         rows.forEach((r,i)=>label(770+i*70,'#'+r.place+'   '+r.division+'    •    '+r.points+' pts    •    '+diff(r.diff)+' rounds',33));
@@ -1178,10 +1207,10 @@ const fighterUI=(()=>{
         label(694,p.outfit?p.outfit.dino+" · "+p.outfit.skin:p.signature,40,accent);label(774,wl(p),38);
         label(840,d?d.division+'    /    '+d.rank+'    /    '+d.points+' pts':'Unranked',34);
         label(909,'BEST STREAK   '+(p.longest||0)+'     •     BELTS   '+heldBy(p.id).length,30,accent);
-        label(994,(p.badges||[]).slice(-2).join('   /   ')||'ROGUE CHAMPIONSHIPS',26);
+        label(994,p.fighterTitle||(p.badges||[]).slice(-2).join('   /   ')||'ROGUE CHAMPIONSHIPS',26);
       }
       if(token!==rev)return;
-      frame.replaceChildren(c);download.download='Rogue-'+p.id+'-'+(season?'S'+season.number:'fighter')+'.png';download.href=c.toDataURL();
+      frame.replaceChildren(c);download.download='Rogue-'+p.id+'-'+(victory?'champion':season?'S'+season.number:'fighter')+'.png';download.href=c.toDataURL();
     }
     details.ontoggle=()=>{if(details.open)render()};options.onchange=render;
   }
@@ -1265,6 +1294,7 @@ const fighterUI=(()=>{
 <div class="container">
   <nav class="nav-tabs" aria-label="League">
     <button class="nav-tab active" data-tab="standings">Standings</button>
+    <a href="shop.html" style="align-self:center;text-align:center;text-decoration:none;color:#ffd187;font-weight:800;font-size:clamp(12px,3vw,16px)">Shop</a>
     <button class="nav-tab" data-tab="history">History</button>
     <button class="nav-tab" data-tab="rules">Rules</button>
     <button class="nav-tab" data-tab="admin">Admin</button>
