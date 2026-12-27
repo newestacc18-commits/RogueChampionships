@@ -86,7 +86,7 @@ function draw(){
  if(sort.selectedIndex===1)list.sort((a,b)=>a.price-b.price);
  if(sort.selectedIndex===2)list.sort((a,b)=>b.price-a.price);
  if(sort.selectedIndex===3)list.sort((a,b)=>a.name.localeCompare(b.name));
- $('count').textContent=list.length?list.length+' '+kind.toLowerCase()+(kind==='Styles'?' · Land / Aquatic / Air · Reach any one rank':'')+'  ·  '+(kind==='Dinosaurs'?'100 RC each. Skins sold separately.':'Tap a design for details.'):'No results. Try Reset.';
+ $('count').textContent=list.length?list.length+' '+kind.toLowerCase()+(kind==='Styles'?' · Land / Aquatic / Air · Reach any one rank':'')+'  ·  '+(kind==='Dinosaurs'?'Skins sold separately. Tap for prices and ranks.':'Tap a design for details.'):'No results. Try Reset.';
  main.replaceChildren();
  for(let x of list){
  let btn=put(main,'button','','card');preview(btn,x);let b=put(btn,'article','');
