@@ -493,6 +493,9 @@ body:has(#fighterPanel[open]){overflow:hidden}
 #profileBody h3{margin:20px 0 8px;font-size:16px}
 #profileBody small{display:block;color:#b7c4d8;font-size:13px}
 #profileBody .pGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}
+#profileBody .gilt{font-weight:800;color:#ffda8a;letter-spacing:.04em;margin-bottom:6px}
+#profileBody .pBlock strong{display:block}
+#profileBody select{max-width:100%}
 #profileBody .pBlock{background:#1a2333;border:1px solid #2b374b;border-radius:12px;padding:11px;margin:7px 0}
 #profileBody .pGrid .pBlock{margin:0;padding:9px 4px;text-align:center;font-size:18px;font-weight:750;font-variant-numeric:tabular-nums}
 #profileBody .pGrid small{font-weight:500;font-size:11px}
@@ -644,7 +647,7 @@ const fighterUI=(()=>{
     const h=start(p?.name||name);
     h.before(button('‹ All fighters',directory,'pBack'));
     if(!p){add(body,'small','No linked profile available for this name.');return}
-    banner(p,h);
+    banner(p,h);honors(body,p);cards(p);
     add(body,'small',p.alderonId?'Alderon ID · '+p.alderonId:'Alderon ID not linked');
     const grid=add(body,'div','','pGrid');
     for(const [label,val] of [['Sets W–L',p.sets_won+'–'+p.sets_lost],['Rounds W–L',p.rounds_won+'–'+p.rounds_lost],['Round diff.',diff(p.round_diff)]]){
@@ -780,6 +783,9 @@ const fighterUI=(()=>{
       for(const [k,val] of Object.entries({accent,dark,ink,division:lineColors[active?.division]||accent}))hero.style.setProperty('--'+k,val);
       hero.replaceChildren();
       const portrait=add(hero,'div','','beast');
+      if(skinPath(p)){
+        const photo=add(portrait,'img');photo.src=skinPath(p);photo.alt='';photo.style.cssText='width:100%;height:100%;object-fit:cover';photo.onerror=()=>photo.remove();
+      }
       portrait.style.setProperty('--x',(tile%3)*50+'%');portrait.style.setProperty('--y',Math.floor(tile/3)*50+'%');
       portrait.setAttribute('aria-hidden','true');
       note(hero,'ROGUE  /  '+selected.toUpperCase());hero.append(h);
@@ -829,6 +835,7 @@ const fighterUI=(()=>{
     svg.append(line);root.append(svg);note(root,v[0]+' → '+v.at(-1)+' pts · Last '+v.length+' recorded values');
   }
   function compare(root,id){
+    add(root,'h3','Tale of the Tape');
     const pool=[...profiles].sort((a,b)=>a.name.localeCompare(b.name));
     if(pool.length<2){note(root,'Two fighters are needed to compare.');return}
     const grid=add(root,'div','','duel'),choices=[];
@@ -839,8 +846,8 @@ const fighterUI=(()=>{
         const first=pool.find(p=>p.id===choices[0].value);
         const rival=first.rivals?.[0]?.name;
         select.value=(pool.find(p=>p.id!==first.id&&p.name===rival)||pool.find(p=>p.id!==first.id)).id;
-      }else select.value=id||pool.find(p=>p.form?.length)?.id||pool[0].id;
-      choices.push(select);
+      }else select.value=(Array.isArray(id)?id[0]:id)||pool.find(p=>p.form?.length)?.id||pool[0].id;
+      if(Array.isArray(id))select.value=id[i];choices.push(select);
     }
     const result=add(root,'div');
     function draw(){
@@ -857,7 +864,7 @@ const fighterUI=(()=>{
       for(const p of [a,b]){
         const c=block(cols);link(c,p.id,p.name);
         add(c,'div',p.points+' total pts');note(c,wl(p));note(c,'Round diff. '+diff(p.round_diff));
-        add(c,'strong',p.signature);form(c,p);
+        add(c,'strong',p.signature);form(c,p);note(c,'Win streak · '+(p.streak||0));honors(c,p);
         for(const d of p.divisions){add(c,'h3',d.division);add(c,'div',d.rank+' · '+d.points+' pts');note(c,wl(d))}
       }
       for(const m of h)note(result,m.date.slice(0,10)+' · '+m.division+' · '+m.dino+' '+m.won+'–'+m.lost+' '+m.opponentDino);
@@ -952,6 +959,7 @@ const fighterUI=(()=>{
       };
       ticker=setInterval(tick,1000);tick();
     }
+    predict(wrap,e);
     if(e.capacity){
       note(hero,e.seeds.length+' / '+e.capacity+' registered · Single elimination');
       if((tournamentTab==='Upcoming'||!e.rounds.length)&&/^https:\/\/discord\.com\/channels\/\d+\/\d+\/\d+$/.test(e.signup)){
@@ -970,14 +978,176 @@ const fighterUI=(()=>{
       add(wrap,'div',e.sample?'This example never writes to Gambit or the standings.':'Scores follow Discord sync and may lag. Only confirmed results advance.','fine');
     }else note(wrap,'Calendar listing · No bracket attached.');
   }
+  const skinPath=p=>p?.skin&&/^[a-f0-9]{24}$/.test(p.id)?'skins/'+p.id+'.webp?v='+encodeURIComponent(p.skin):'';
+  const beltLabel=t=>t.division+' · '+(t.weight||'Division');
+  const heldBy=id=>(league.belts||[]).filter(t=>t.id===id);
+  function honors(root,p){
+    for(const t of heldBy(p.id))add(root,'div','♛ '+beltLabel(t)+' · '+t.defenses+' defenses','gilt');
+    const rivals=[...(p.rivals||[])].filter(r=>r.l).sort((a,b)=>b.l-a.l||a.w-b.w);
+    if(rivals.length){
+      const box=add(root,'details');add(box,'summary','Toughest opponents · by losses');
+      rivals.slice(0,5).forEach(r=>note(box,r.name+' · '+r.w+'–'+r.l+' sets'));
+    }
+  }
+  function titles(root){
+    note(root,'First place holds the belt. Tied leaders share it. A win while retaining the same belt counts as a defense.');
+    function reign(t){
+      const c=block(root);
+      add(c,'div','♛  '+beltLabel(t),'gilt');link(c,t.id,t.name);
+      const age=t.since?Math.max(0,Math.floor(((t.until?Date.parse(t.until):Date.now())-Date.parse(t.since))/86400000)):null;
+      note(c,t.defenses+' defenses · '+(age===null?'Start unknown':(age===0?'<1':age)+' days · '+t.since.slice(0,10))+' – '+(t.until?.slice(0,10)||'present'));
+    }
+    (league.belts||[]).forEach(reign);
+    if(!league.belts?.length)note(root,'No division or class leaders yet.');
+    add(root,'h3','Open bounties');
+    let count=0;
+    for(const p of profiles)for(const d of p.divisions)if(d.sets_won&&!d.sets_lost){
+      const c=block(root);link(c,p.id,p.name);note(c,d.division+' · '+d.sets_won+'–0');count++;
+    }
+    if(!count)note(root,'No unbeaten records yet.');
+    note(root,'Bounty Hunter breaks an unbeaten division record. Underdog beats a higher tier. Both are profile badges.');
+    add(root,'h3','Past reigns');
+    if(!league.former?.length)note(root,'Completed reigns will appear after a title changes hands.');
+    [...(league.former||[])].reverse().forEach(reign);
+  }
+  let chosenDivision='Land',chosenWeight='';
+  function stats(root){
+    const controls=add(root,'div','','duel');
+    function select(label,list,initial,change){
+      const s=add(controls,'select');s.setAttribute('aria-label',label);
+      list.forEach(x=>s.add(new Option(x||'All classes',x)));s.value=initial;s.onchange=()=>{change(s.value);display(root)};
+    }
+    select('Division',['Land','Aquatic','Air'],chosenDivision,x=>{chosenDivision=x;chosenWeight=''});
+    const history=profiles.flatMap(p=>p.history||[]).filter(h=>!h.legacy&&h.division===chosenDivision&&['W','L'].includes(h.result));
+    const rows=boards.filter(b=>b.kind==='dino'&&b.mode==='1v1').flatMap(b=>b.entries.filter(r=>r.place===1&&r.division===chosenDivision).map(r=>({...r,species:b.label})));
+    select('Weight class',[...new Set(['',...[...history,...rows].map(h=>h.weight).filter(Boolean)])],chosenWeight,x=>chosenWeight=x);
+    const ok=r=>!chosenWeight||chosenWeight===r.weight,valid=x=>x&&!['Unspecified','Various','Unassigned'].includes(x);
+    const picks=new Map(),pairs=new Map();
+    function tally(map,key,won){
+      const r=map.get(key)||{key,n:0,w:0};r.n++;r.w+=Number(won);r.rate=r.w/r.n;map.set(key,r);
+    }
+    for(const h of history.filter(ok)){
+      if(!valid(h.dino))continue;
+      tally(picks,h.dino,h.result==='W');
+      if(valid(h.opponentDino)&&h.dino!==h.opponentDino)tally(pairs,h.dino+' vs '+h.opponentDino,h.result==='W');
+    }
+    const pct=n=>Math.round(n*100)+'%',sorted=[...picks.values()].sort((a,b)=>b.rate-a.rate||b.n-a.n);
+    const total=sorted.reduce((n,r)=>n+r.n,0);
+    const line=r=>r.key+' · '+pct(r.rate)+' wins ('+r.w+'/'+r.n+')';
+    if(total){
+      const box=block(root);add(box,'div','DOMINANT  /  '+chosenDivision.toUpperCase(),'gilt');
+      sorted.filter(r=>r.rate===sorted[0].rate).forEach(r=>add(box,'strong',line(r)));
+      add(root,'h3','Popularity · '+total+' picks');
+      for(const r of sorted.sort((a,b)=>b.n-a.n)){
+        note(root,r.key+' · '+r.n+' picks · '+pct(r.n/total));
+        const bar=add(root,'div','','bar');bar.style.background='#293748';add(bar,'div').style.width=r.n/total*100+'%';
+      }
+      add(root,'h3','Matchups');
+      for(const r of [...pairs.values()].sort((a,b)=>b.n-a.n))note(root,line(r));
+      if(!pairs.size)note(root,'Waiting for two different recorded species.');
+    }else note(root,'No confirmed dinosaur picks in this group yet.');
+    note(root,'Each fighter contributes one pick per confirmed set. Dominance uses set win rate. Matchups exclude mirrors.');
+    add(root,'h3','Top fighters by species');
+    if(!rows.some(ok))note(root,'No species leaders yet.');
+    for(const r of rows.filter(ok)){
+      const c=block(root);add(c,'strong',r.species+' · '+(r.weight||'Unassigned'));link(c,r.profileId,r.name);note(c,r.points+' pts · '+r.wins+'–'+r.losses);
+    }
+  }
+  function predict(root,e){
+    if(e.sample)return;
+    const box=block(root),key='rogue:pick:'+e.code+':'+e.start;
+    add(box,'strong','Pick the champion');
+    const status=note(box,'');
+    const read=()=>{try{return localStorage.getItem(key)}catch{return null}};
+    function show(){
+      const pid=read(),name=e.names?.[pid];
+      status.textContent=(name?'Your pick · '+name+(e.champion?(e.champion===pid?' · Correct!':' · Missed'):''):'No current pick')+' · Just for fun on this device';
+    }
+    show();
+    if(e.champion||Date.now()>=Date.parse(e.start)){note(box,'Predictions locked');return}
+    const picks=add(box,'div','','tabs');
+    for(const id of e.seeds||Object.keys(e.names||{}))if(e.names[id])picks.append(button(e.names[id],()=>{
+      if(!(Date.now()<Date.parse(e.start))){status.textContent='Predictions locked';return}
+      try{localStorage.setItem(key,id);show()}catch{status.textContent='Device storage unavailable'}
+    },''));
+    if(!picks.children.length)note(box,'Picks open when fighters join.');
+  }
+  function gallery(root){
+    if(!league.replays?.length)note(root,'No clips yet. Staff can feature a public gameplay clip with /league replay.');
+    for(const r of league.replays||[]){
+      let url;try{url=new URL(r.url)}catch{continue}
+      if(url.protocol!=='https:')continue;
+      const c=block(root);add(c,'h3',r.title);
+      if(r.id&&names(r.id))link(c,r.id,names(r.id));
+      if(/\.(mp4|webm)$/i.test(url.pathname)){
+        const v=add(c,'video');v.controls=true;v.preload='none';v.playsInline=true;v.src=url.href;v.style.width='100%';
+      }
+      const a=add(c,'a','Watch on '+url.hostname,'pLink');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';
+    }
+  }
+  function cards(p){
+    const details=add(body,'details');
+    add(details,'summary','Trading card & season recaps');
+    const options=add(details,'select');options.setAttribute('aria-label','Card edition');
+    options.add(new Option('Fighter trading card','0'));
+    const seasons=[league.season,...(league.archive||[])].filter(s=>s?.rows?.some(r=>r.id===p.id));
+    for(const [i,s] of seasons.entries())options.add(new Option('Season '+s.number+' recap',i+1));
+    if(!seasons.length)note(details,'Season editions unlock with a confirmed set.');
+    const frame=add(details,'div'),download=add(details,'a','Download PNG','pLink');
+    let rev=0;
+    async function render(){
+      const token=++rev;
+      download.removeAttribute('href');
+      const season=seasons[Number(options.value)-1];
+      const c=node('canvas');c.width=800;c.height=1050;c.style.cssText='display:block;width:100%;max-width:400px;margin:12px auto;border-radius:16px';
+      const ctx=c.getContext('2d');
+      const d=[...p.divisions].sort((a,b)=>b.points-a.points)[0];
+      const [accent,dark]=Object.hasOwn(skins,p.banner)?skins[p.banner]:skins.Crimson;
+      const grad=ctx.createLinearGradient(0,0,800,920);grad.addColorStop(0,dark);grad.addColorStop(1,'#090d18');
+      ctx.fillStyle=grad;ctx.fillRect(0,0,800,1050);
+      const load=src=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src});
+      const custom=skinPath(p)?await load(skinPath(p)):null;
+      const wild=custom||await load(getComputedStyle(panel).getPropertyValue('--wild').trim().replace(/^url\(["']?|["']?\)$/g,''));
+      if(wild){
+        const i=Math.max(0,portraits.indexOf(p.signature)),w=wild.width/(custom?1:3),h=wild.height/(custom?1:3);
+        const scale=Math.max(740/w,435/h),sw=740/scale,sh=435/scale;
+        ctx.drawImage(wild,(custom?0:i%3*w)+(w-sw)/2,(custom?0:Math.floor(i/3)*h)+(h-sh)/2,sw,sh,30,95,740,435);
+      }
+      ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.strokeRect(16,16,768,1018);
+      function label(y,text,size,color='#fff'){
+        ctx.fillStyle=color;ctx.font='900 '+size+'px sans-serif';ctx.textAlign='center';ctx.fillText(text,400,y,705);
+      }
+      label(68,'ROGUE   /   '+(season?'SEASON '+season.number+' RECAP':'FIGHTER SERIES'),32,accent);
+      label(625,p.name,76);
+      if(season){
+        const rows=season.rows.filter(r=>r.id===p.id);
+        label(696,rows.reduce((a,r)=>a+r.w,0)+' WINS    /    '+rows.reduce((a,r)=>a+r.l,0)+' LOSSES',34,accent);
+        rows.forEach((r,i)=>label(770+i*70,'#'+r.place+'   '+r.division+'    •    '+r.points+' pts    •    '+diff(r.diff)+' rounds',33));
+        label(998,rows.some(r=>r.place===1)?(season===league.season?'DIVISION LEADER':'DIVISION CHAMPION'):'SEASON STANDINGS',28,accent);
+      }else{
+        label(694,p.signature,40,accent);label(774,wl(p),38);
+        label(840,d?d.division+'    /    '+d.rank+'    /    '+d.points+' pts':'Unranked',34);
+        label(909,'BEST STREAK   '+(p.longest||0)+'     •     BELTS   '+heldBy(p.id).length,30,accent);
+        label(994,(p.badges||[]).slice(-2).join('   /   ')||'ROGUE CHAMPIONSHIPS',26);
+      }
+      if(token!==rev)return;
+      frame.replaceChildren(c);download.download='Rogue-'+p.id+'-'+(season?'S'+season.number:'fighter')+'.png';download.href=c.toDataURL();
+    }
+    details.ontoggle=()=>{if(details.open)render()};options.onchange=render;
+  }
+
   function display(root){
     const oldScroll=root.querySelector('.canvas')?.scrollLeft||0;root.replaceChildren();
+    if(view==='Belts')return titles(root);
+    if(view==='Dino stats')return stats(root);
+    if(view==='Replays')return gallery(root);
     if(view==='Live'){
       note(root,'Scores update after Gambit syncs. Publishing can take a few minutes.');
       for(const f of league.live||[]){
         const c=block(root),played=f.score[0]+f.score[1];
         add(c,'div',f.division+' · '+f.weight+' · '+(played===f.total?'Awaiting approval':played+' of '+f.total+' rounds'),'kicker');
         f.names.forEach((n,i)=>{const r=add(c,'div','','pLine');link(r,'',n);add(r,'b',f.score[i]);note(c,f.dinos[i])});
+        if(f.profiles?.length===2&&f.profiles.every(names))c.append(button('Tale of the Tape',()=>hub('Compare',f.profiles),'pLink'));
         if(f.updated)note(c,'Updated '+new Date(f.updated).toLocaleString());
       }
       if(!league.live?.length)add(root,'p','No open fights right now.');
@@ -1016,7 +1186,7 @@ const fighterUI=(()=>{
       for(const e of (league.events||[]).filter(e=>e.champion)){const c=block(root);link(c,e.champion,e.names[e.champion]);note(c,'Tournament · '+e.title)}
     }
   }
-  const pages=['Live','Compare','Seasons','Events','Hall of Fame'];
+  const pages=['Live','Compare','Belts','Dino stats','Events','Seasons','Replays','Hall of Fame'];
   let content;
   function hub(name,id){
     current=null;view=name;start(name==='Events'?'Tournament Center':name);if(name==='Events')tournamentTab='';
