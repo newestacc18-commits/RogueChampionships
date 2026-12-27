@@ -34,7 +34,7 @@ section,details{padding:18px;background:#141a25;border-radius:14px;margin:14px 0
 <p>Private snapshot only. Keep your link or file private. Reloading this page clears your data. Use /wallet again after purchases.</p><div id="ledger"></div></section>
 <details><summary>How do I link my fighter and buy items?</summary>
 <p>Register your fighter with /registerfighter. Ask an admin to verify you, then select your registered name and Discord account in /league link.</p><code>/league link fighter:Ghost member:@Ghost</code>
-<p>Staff must select the member. Leaving it blank unlinks the fighter. Run /wallet to check your link.</p><p>Buy a dinosaur for 100 RC first. Every skin costs extra, including Default at 20 RC. You can skip Default and buy another skin directly. Use /shop to switch owned skins for free. /styles handles themes, borders and titles.</p></details>
+<p>Staff must select the member. Leaving it blank unlinks the fighter. Run /wallet to check your link.</p><p>Buy a dinosaur first. Every skin costs extra, including Default. You can skip Default and buy another skin directly. Use /shop to switch owned skins for free. /styles handles themes, borders and titles.</p></details>
 <footer>Rogue Coins have no cash value. Artwork © Alderon Games and respective creators. Skin names and previews via the <a href="https://path-of-titans.fandom.com/wiki/Category:Dinosaurs">Path of Titans Wiki</a> and <a href="https://pathoftitans.wiki/">pathoftitans.wiki</a>. Prices apply only to Rogue.</footer>
 <dialog><form method="dialog"><button class="close">Close</button></form><div id="info"></div></dialog></div>
 <script>
@@ -58,7 +58,7 @@ function detail(x){
  const box=$('info');box.replaceChildren();put(box,'h2',x.name);preview(box,x);
  put(box,'p',[x.dino,x.type,x.price+' RC'].filter(Boolean).join('  •  '));
  let total=owned.has(x.key)?0:x.price;
- if(x.kind==='Skins'&&!owned.has(x.dino)){total+=100;put(box,'p','Buy '+x.dino+' first for 100 RC. Dinosaur and skin together cost '+total+' RC.')}
+ if(x.kind==='Skins'&&!owned.has(x.dino)){const base=all.find(y=>y.key===x.dino).price;total+=base;put(box,'p','Buy '+x.dino+' first for '+base+' RC. Dinosaur and skin together cost '+total+' RC.')}
  if(rankInfo(x)){
    put(box,'b',rankInfo(x));
    put(box,'p','Meet any one of these requirements. Your purchase stays unlocked after a demotion.');
@@ -119,4 +119,12 @@ if(location.hash.startsWith('#wallet=')){
  const hash=location.hash.slice(8);history.replaceState(null,'',location.pathname);
  try{load(JSON.parse(atob(hash.replaceAll('-','+').replaceAll('_','/'))))}catch{tab('Wallet');$('ledger').textContent='Open a fresh link from /wallet.'}
 }
+
+const liveNotice=document.createElement('p');$('count').before(liveNotice);
+liveNotice.textContent='Checking current prices…';
+fetch('https://f7rsl7ojvy.apps.bot-hosting.cloud/prices',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(data=>{
+ if(!all.every(x=>Number.isInteger(data[x.key]?.[1])))throw Error();
+ for(const x of all){x.price=data[x.key][1];x.gates=data[x.key][2]}
+ if(modal.open)modal.close();draw();liveNotice.textContent='Live catalog · Confirm purchases with Gambit in Discord.';
+}).catch(()=>{liveNotice.textContent='Offline catalog · Prices and ranks may be outdated. Check /shop or /styles before buying.'});
 </script></body></html>
