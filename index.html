@@ -648,6 +648,12 @@ const fighterUI=(()=>{
     h.before(button('‹ All fighters',directory,'pBack'));
     if(!p){add(body,'small','No linked profile available for this name.');return}
     banner(p,h);honors(body,p);cards(p);
+    const shop=add(body,'div','','pBlock');
+    add(shop,'strong',p.outfit?p.outfit.dino+' · '+p.outfit.skin+' · '+p.outfit.tier:'Rogue Rewards');
+    add(shop,'small','Earn 50 Rogue Coins per approved win and 20 per loss. Use /wallet, /shop and /inventory in Discord. Dinosaurs cost 100 RC. Skins are separate, including Default at 20 RC.');
+    if(p.outfit && /^https:\/\/(pathoftitans\.wiki|path-of-titans\.fandom\.com)\//.test(p.outfit.source)){
+      const a=add(shop,'a','Skin source · Path of Titans Wiki');a.href=p.outfit.source;a.target='_blank';a.rel='noopener';
+    }
     add(body,'small',p.alderonId?'Alderon ID · '+p.alderonId:'Alderon ID not linked');
     const grid=add(body,'div','','pGrid');
     for(const [label,val] of [['Sets W–L',p.sets_won+'–'+p.sets_lost],['Rounds W–L',p.rounds_won+'–'+p.rounds_lost],['Round diff.',diff(p.round_diff)]]){
@@ -801,7 +807,7 @@ const fighterUI=(()=>{
       crest(hero,active);
       add(hero,'div',active?.division||'Rogue 1v1','divisionBand');
       buttons.forEach(([v,b])=>b.setAttribute('aria-pressed',v===selected||v===active?.division));
-      caption.textContent=skinPath(p)?'Custom fighter photo':(index<0?'Theme artwork':'Division signature')+' · '+portraits[tile]+'. Preview only. Staff can save a theme with /league banner.';
+      caption.textContent=p.outfit?p.outfit.dino+' · '+p.outfit.skin:skinPath(p)?'Custom fighter photo':(index<0?'Theme artwork':'Division signature')+' · '+portraits[tile]+'. Preview only. Staff can save a theme with /league banner.';
     }
     paint();
   }
@@ -987,7 +993,7 @@ const fighterUI=(()=>{
       add(wrap,'div',e.sample?'This example never writes to Gambit or the standings.':'Scores follow Discord sync and may lag. Only confirmed results advance.','fine');
     }else note(wrap,'Calendar listing · No bracket attached.');
   }
-  const skinPath=p=>p?.skin&&/^[a-f0-9]{24}$/.test(p.id)?'skins/'+p.id+'.webp?v='+encodeURIComponent(p.skin):'';
+  const skinPath=p=>p?.outfit&&/^[A-Za-z0-9_-]+$/.test(p.outfit.key)?'looks/'+p.outfit.key+'.webp':p?.skin&&/^[a-f0-9]{24}$/.test(p.id)?'skins/'+p.id+'.webp?v='+encodeURIComponent(p.skin):'';
   const beltLabel=t=>t.division+' · '+(t.weight||'Division');
   const heldBy=id=>(league.belts||[]).filter(t=>t.id===id);
   function honors(root,p){
@@ -1169,7 +1175,7 @@ const fighterUI=(()=>{
         rows.forEach((r,i)=>label(770+i*70,'#'+r.place+'   '+r.division+'    •    '+r.points+' pts    •    '+diff(r.diff)+' rounds',33));
         label(998,rows.some(r=>r.place===1)?(season===league.season?'DIVISION LEADER':'DIVISION CHAMPION'):'SEASON STANDINGS',28,accent);
       }else{
-        label(694,p.signature,40,accent);label(774,wl(p),38);
+        label(694,p.outfit?p.outfit.dino+" · "+p.outfit.skin:p.signature,40,accent);label(774,wl(p),38);
         label(840,d?d.division+'    /    '+d.rank+'    /    '+d.points+' pts':'Unranked',34);
         label(909,'BEST STREAK   '+(p.longest||0)+'     •     BELTS   '+heldBy(p.id).length,30,accent);
         label(994,(p.badges||[]).slice(-2).join('   /   ')||'ROGUE CHAMPIONSHIPS',26);
