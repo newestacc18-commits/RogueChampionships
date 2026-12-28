@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://f7rsl7ojvy.apps.bot-hosting.cloud; img-src 'self' data: blob:; font-src 'self' data:; media-src https:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://f7rsl7ojvy.apps.bot-hosting.cloud https://roguechampionships.apps.bot-hosting.cloud; img-src 'self' data: blob:; font-src 'self' data:; media-src https:; form-action 'none'; base-uri 'none'">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rogue Championship Fights — Ranked League &amp; Tracker</title>
@@ -1304,9 +1304,9 @@ const fighterUI=(()=>{
 <header>
   <svg width="42" height="48" viewBox="0 0 42 48" aria-hidden="true"><path fill="#ff514e" d="M1 3h40l-4 30-16 13L5 33z"/><path fill="#131823" d="M7 9h28l-2 14-8 3 6 6-6 5-10-15 11-3 .5-3H15l1 5-6 8z"/></svg>
   <div><div class="league">PATH OF TITANS</div><h1>Rogue Championships</h1></div>
-<a style="margin-left:auto;color:#ffd187;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap" href="https://f7rsl7ojvy.apps.bot-hosting.cloud/">Account</a></header>
+<a style="margin-left:auto;color:#ffd187;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap" href="https://roguechampionships.apps.bot-hosting.cloud/">Account</a></header>
 <div class="container">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0 16px;font-size:14px;color:#c2cde0"><span>Public league · Browse without signing in</span><a style="font-weight:700;color:#ffd187" href="https://f7rsl7ojvy.apps.bot-hosting.cloud/">My wallet &amp; inventory ↗</a></div><nav class="nav-tabs" aria-label="League">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0 16px;font-size:14px;color:#c2cde0"><span>Public league · Browse without signing in</span><a style="font-weight:700;color:#ffd187" href="https://roguechampionships.apps.bot-hosting.cloud/">My wallet &amp; inventory ↗</a></div><nav class="nav-tabs" aria-label="League">
     <button class="nav-tab active" data-tab="standings">Standings</button>
     <a href="shop.html" style="align-self:center;text-align:center;text-decoration:none;color:#ffd187;font-weight:800;font-size:clamp(12px,3vw,16px)">Shop</a>
     <button class="nav-tab" data-tab="history">History</button>
@@ -1634,10 +1634,10 @@ renderClasses();drawHistory();</script><style>
 <div hidden><a class="openRC" style="display:block;text-align:center;padding:12px;background:#bc3035;color:white;border-radius:10px;font-weight:700">Open secure sign-in</a><p>In Discord on Android, tap ⋮ and choose Open in Chrome. If the connection fails, switch between Wi-Fi and mobile data. Never ignore a security warning.</p><p>In Discord, use /wallet and /inventory to view your items, /shop for skins and /styles for other cosmetics.</p></div>
 <button type="button" style="padding:11px 16px;background:#27374f;color:white;border-radius:10px">Back</button></dialog>
 <script>(()=>{
-const hosts=['https://f7rsl7ojvy.apps.bot-hosting.cloud/'],box=document.getElementById('rogueMobile'),hint=box.querySelector('p'),help=box.querySelector('div'),link=box.querySelector('a');
-let flow=0;link.href=hosts[0];box.querySelector('button').onclick=()=>box.close();box.onclose=()=>flow++;
-async function connect(e){if(e.ctrlKey||e.metaKey)return;e.preventDefault();e.stopImmediatePropagation();const id=++flow;help.hidden=true;hint.textContent='Checking the secure connection…';box.showModal();
-for(const host of hosts){const c=new AbortController(),timer=setTimeout(()=>c.abort(),4500);try{const r=await fetch(host+'ready',{signal:c.signal,cache:'no-store',credentials:'omit',redirect:'error'});if(r.ok&&(await r.json()).ready===true&&id===flow&&box.open){box.close();location.assign(host);return}}catch{}finally{clearTimeout(timer)}}
+const hosts=['https://f7rsl7ojvy.apps.bot-hosting.cloud/','https://roguechampionships.apps.bot-hosting.cloud/'],box=document.getElementById('rogueMobile'),hint=box.querySelector('p'),help=box.querySelector('div'),link=box.querySelector('a');
+if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))hosts.reverse();let flow=0;link.href=hosts[0];box.querySelector('button').onclick=()=>box.close();box.onclose=()=>flow++;
+async function connect(e){if(e.ctrlKey||e.metaKey)return;e.preventDefault();e.stopImmediatePropagation();if(window.top!==window){for(const h of hosts)window.parent.postMessage('rogue-open-account',new URL(h).origin);return}const id=++flow;help.hidden=true;hint.textContent='Checking the secure connection…';box.showModal();
+for(const host of hosts){if(id!==flow||!box.open)return;if(host===hosts[1])hint.textContent='Trying the second secure address…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),4500);try{const r=await fetch(host+'ready',{signal:c.signal,cache:'no-store',credentials:'omit',redirect:'error'});if(r.ok&&(await r.json()).ready===true&&id===flow&&box.open){box.close();location.assign(host);return}}catch{}finally{clearTimeout(timer)}}
 if(id!==flow)return;hint.textContent='Secure sign-in could not be reached from this browser. Public standings and the shop are still available.';help.hidden=false;
 }
 for(const a of document.querySelectorAll('a[href],#balance'))if(a!==link&&(hosts.includes(a.href)||a.id==='balance'))a.addEventListener('click',connect,true);
