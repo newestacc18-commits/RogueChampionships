@@ -30,7 +30,7 @@ section,details{padding:18px;background:#141a25;border-radius:14px;margin:14px 0
 <div class="row">Win a set <b>50 RC</b></div><div class="row">Lose a set <b>20 RC</b></div><div class="row">Every three consecutive wins <b>+25 RC</b></div><div class="row">Beat a reigning champion <b>+50 RC</b></div><div class="row">Beat an undefeated fighter with a prior win <b>+75 RC</b></div><div class="row">Defend a title <b>+100 RC</b></div><div class="row">Win a tournament <b>+500 RC</b></div>
 <p>Streaks span all divisions and reset after a loss. A title counts in the division or matching weight class. Each bonus pays once per qualifying set, even with multiple belts.</p>
 <h2>Champion rewards</h2><p>Current belt holders earn a gold banner, a glowing crown and a personalized victory poster. Open a champion’s profile and choose the poster under Trading card &amp; season recaps.</p><p>At season close, each division’s top three earn permanent gold, silver or bronze profile medals. Tied fighters share placement.</p><p>Discord role rewards are paused. In-game marks, growth boosts and game skins are unavailable. Rogue cosmetics are for the league only.</p></section>
-<section id="wallet" hidden><h2>My wallet &amp; inventory</h2><p>Browse the entire shop without logging in. Open your private account to check your Rogue Coins, items and purchase history.</p><p><a href="https://f7rsl7ojvy.apps.bot-hosting.cloud/">Open my private account ↗</a></p><p>On a new device, run /login in Rogue. Purchases still happen through Gambit in Discord.</p></section>
+<section id="wallet" hidden><h2>My wallet &amp; inventory</h2><p>Browse the entire shop without logging in. Open your private account to check your Rogue Coins, items and purchase history.</p><p><a href="https://roguechampionships.apps.bot-hosting.cloud/">Open my private account ↗</a></p><p>On a new device, run /login in Rogue. Purchases still happen through Gambit in Discord.</p></section>
 <details><summary>How do I link my fighter and buy items?</summary>
 <p>Register your fighter with /registerfighter. Ask an admin to verify you, then select your registered name and Discord account in /league link.</p><code>/league link fighter:Ghost member:@Ghost</code>
 <p>Staff must select the member. Leaving it blank unlinks the fighter. Run /wallet to check your link.</p><p>Buy a dinosaur first. Every skin costs extra, including Default. You can skip Default and buy another skin directly. Use /shop to switch owned skins for free. /styles handles themes, borders and titles.</p></details>
@@ -104,12 +104,12 @@ function tab(name){
  ti.length=1;for(let t of new Set(all.filter(x=>x.kind===name).map(x=>x.type)))ti.add(new Option(t,t));draw()
 }
 for(let d of all.filter(x=>x.kind==='Dinosaurs').map(x=>x.name).sort())sp.add(new Option(d,d));
-nav.forEach(b=>b.onclick=()=>tab(b.textContent));$('balance').onclick=()=>location.assign('https://f7rsl7ojvy.apps.bot-hosting.cloud/');$('reset').onclick=()=>tab(kind);q.oninput=sp.onchange=ti.onchange=sort.onchange=draw;
+nav.forEach(b=>b.onclick=()=>tab(b.textContent));$('balance').onclick=()=>location.assign('https://roguechampionships.apps.bot-hosting.cloud/');$('reset').onclick=()=>tab(kind);q.oninput=sp.onchange=ti.onchange=sort.onchange=draw;
 tab('Dinosaurs');
 if(location.hash){history.replaceState(null,'',location.pathname);tab('Wallet')}
 const liveNotice=document.createElement('p');$('count').before(liveNotice);
 liveNotice.textContent='Checking current prices…';
-fetch('https://f7rsl7ojvy.apps.bot-hosting.cloud/prices',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(data=>{
+fetch('https://roguechampionships.apps.bot-hosting.cloud/prices',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(data=>{
  if(!all.every(x=>Number.isInteger(data[x.key]?.[1])))throw Error();
  for(const x of all){x.price=data[x.key][1];x.gates=data[x.key][2]}
  if(modal.open)modal.close();draw();liveNotice.textContent='Live catalog · Confirm purchases with Gambit in Discord.';
@@ -119,10 +119,10 @@ fetch('https://f7rsl7ojvy.apps.bot-hosting.cloud/prices',{credentials:'omit',ref
 <div hidden><a class="openRC" style="display:block;text-align:center;padding:12px;background:#bc3035;color:white;border-radius:10px;font-weight:700">Open secure sign-in</a><p>In Discord on Android, tap ⋮ and choose Open in Chrome. If the connection fails, switch between Wi-Fi and mobile data. Never ignore a security warning.</p><p>In Discord, use /wallet and /inventory to view your items, /shop for skins and /styles for other cosmetics.</p></div>
 <button type="button" style="padding:11px 16px;background:#27374f;color:white;border-radius:10px">Back</button></dialog>
 <script>(()=>{
-const hosts=['https://f7rsl7ojvy.apps.bot-hosting.cloud/'],box=document.getElementById('rogueMobile'),hint=box.querySelector('p'),help=box.querySelector('div'),link=box.querySelector('a');
-let flow=0;link.href=hosts[0];box.querySelector('button').onclick=()=>box.close();box.onclose=()=>flow++;
-async function connect(e){if(e.ctrlKey||e.metaKey)return;e.preventDefault();e.stopImmediatePropagation();const id=++flow;help.hidden=true;hint.textContent='Checking the secure connection…';box.showModal();
-for(const host of hosts){const c=new AbortController(),timer=setTimeout(()=>c.abort(),4500);try{const r=await fetch(host+'ready',{signal:c.signal,cache:'no-store',credentials:'omit',redirect:'error'});if(r.ok&&(await r.json()).ready===true&&id===flow&&box.open){box.close();location.assign(host);return}}catch{}finally{clearTimeout(timer)}}
+const hosts=['https://f7rsl7ojvy.apps.bot-hosting.cloud/','https://roguechampionships.apps.bot-hosting.cloud/'],box=document.getElementById('rogueMobile'),hint=box.querySelector('p'),help=box.querySelector('div'),link=box.querySelector('a');
+if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))hosts.reverse();let flow=0;link.href=hosts[0];box.querySelector('button').onclick=()=>box.close();box.onclose=()=>flow++;
+async function connect(e){if(e.ctrlKey||e.metaKey)return;e.preventDefault();e.stopImmediatePropagation();if(window.top!==window){for(const h of hosts)window.parent.postMessage('rogue-open-account',new URL(h).origin);return}const id=++flow;help.hidden=true;hint.textContent='Checking the secure connection…';box.showModal();
+for(const host of hosts){if(id!==flow||!box.open)return;if(host===hosts[1])hint.textContent='Trying the second secure address…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),4500);try{const r=await fetch(host+'ready',{signal:c.signal,cache:'no-store',credentials:'omit',redirect:'error'});if(r.ok&&(await r.json()).ready===true&&id===flow&&box.open){box.close();location.assign(host);return}}catch{}finally{clearTimeout(timer)}}
 if(id!==flow)return;hint.textContent='Secure sign-in could not be reached from this browser. Public standings and the shop are still available.';help.hidden=false;
 }
 for(const a of document.querySelectorAll('a[href],#balance'))if(a!==link&&(hosts.includes(a.href)||a.id==='balance'))a.addEventListener('click',connect,true);
