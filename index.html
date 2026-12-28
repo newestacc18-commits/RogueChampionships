@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; media-src https:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://f7rsl7ojvy.apps.bot-hosting.cloud; img-src 'self' data: blob:; font-src 'self' data:; media-src https:; form-action 'none'; base-uri 'none'">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rogue Championship Fights — Ranked League &amp; Tracker</title>
@@ -1629,5 +1629,17 @@ renderClasses();drawHistory();</script><style>
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh()});
 })();
 </script>
-</body>
+<dialog id="rogueMobile" style="width:min(92vw,410px);background:#101723;color:#f7f8ff;border:1px solid #465065;border-radius:18px;padding:23px;font:16px/1.55 system-ui;box-sizing:border-box;text-align:left">
+<strong style="color:#ffd489">ROGUE / ACCOUNT</strong><p role="status"></p>
+<div hidden><a class="openRC" style="display:block;text-align:center;padding:12px;background:#bc3035;color:white;border-radius:10px;font-weight:700">Open secure sign-in</a><p>In Discord on Android, tap ⋮ and choose Open in Chrome. If the connection fails, switch between Wi-Fi and mobile data. Never ignore a security warning.</p><p>In Discord, use /wallet and /inventory to view your items, /shop for skins and /styles for other cosmetics.</p></div>
+<button type="button" style="padding:11px 16px;background:#27374f;color:white;border-radius:10px">Back</button></dialog>
+<script>(()=>{
+const hosts=['https://f7rsl7ojvy.apps.bot-hosting.cloud/'],box=document.getElementById('rogueMobile'),hint=box.querySelector('p'),help=box.querySelector('div'),link=box.querySelector('a');
+let flow=0;link.href=hosts[0];box.querySelector('button').onclick=()=>box.close();box.onclose=()=>flow++;
+async function connect(e){if(e.ctrlKey||e.metaKey)return;e.preventDefault();e.stopImmediatePropagation();const id=++flow;help.hidden=true;hint.textContent='Checking the secure connection…';box.showModal();
+for(const host of hosts){const c=new AbortController(),timer=setTimeout(()=>c.abort(),4500);try{const r=await fetch(host+'ready',{signal:c.signal,cache:'no-store',credentials:'omit',redirect:'error'});if(r.ok&&(await r.json()).ready===true&&id===flow&&box.open){box.close();location.assign(host);return}}catch{}finally{clearTimeout(timer)}}
+if(id!==flow)return;hint.textContent='Secure sign-in could not be reached from this browser. Public standings and the shop are still available.';help.hidden=false;
+}
+for(const a of document.querySelectorAll('a[href],#balance'))if(a!==link&&(hosts.includes(a.href)||a.id==='balance'))a.addEventListener('click',connect,true);
+})();</script></body>
 </html>
