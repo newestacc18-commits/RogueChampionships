@@ -1309,7 +1309,7 @@ const fighterUI=(()=>{
   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0 16px;font-size:14px;color:#c2cde0"><span>Public league · Browse without signing in</span><a style="font-weight:700;color:#ffd187" href="https://roguechampionships.apps.bot-hosting.cloud/">My wallet &amp; inventory ↗</a></div><nav class="nav-tabs" aria-label="League">
     <button class="nav-tab active" data-tab="standings">Standings</button>
     <a href="shop.html" style="align-self:center;text-align:center;text-decoration:none;color:#ffd187;font-weight:800;font-size:clamp(12px,3vw,16px)">Shop</a>
-    <button class="nav-tab" data-tab="history">History</button>
+    <button class="nav-tab" data-tab="tdm">5v5</button><button class="nav-tab" data-tab="history">History</button>
     <button class="nav-tab" data-tab="rules">Rules</button>
 </nav>
 <style>
@@ -1327,7 +1327,7 @@ const fighterUI=(()=>{
 #allDinoBoardsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px;margin-top:12px}
 #allDinoBoardsGrid p{font-size:13px;margin:9px 0}
 </style>
-<div class="section" id="tab-history"><h2>Match history</h2>
+<style>nav.nav-tabs{grid-template-columns:1.4fr 1fr .8fr 1fr .9fr!important}nav.nav-tabs>*{min-width:0;padding-inline:2px!important}#tdm-results article,#tdm-results details{padding:14px;margin:8px 0;background:#161e2c;border:1px solid #344154;border-radius:12px;overflow-wrap:anywhere}#tdm-results summary{cursor:pointer;color:#ffd187}#tdm-results h3{margin-top:24px}</style><div class="section" id="tab-tdm"><h2>5v5 · Team Deathmatch</h2><p>First to 75 kills · Separate TDM standings</p><div id="tdm-results">Waiting for standings…</div></div><div class="section" id="tab-history"><h2>Match history</h2>
 <input type="search" id="findMatch" placeholder="Search fighters, divisions or dinosaurs" aria-label="Search matches">
 <div id="results"></div></div>
   <div id="tab-rules" class="section">
@@ -1613,7 +1613,13 @@ renderClasses();drawHistory();</script><style>
       if(next===raw && !failed) return;
       const data=JSON.parse(next);
       if(data.version!==1||!Array.isArray(data.boards)||!data.boards.every(b=>Array.isArray(b.entries))) throw Error('Invalid standings');
-      fighterUI.set(data); historyFrom(data); boards=data.boards;
+      function showTDM(t){
+ const root=document.getElementById('tdm-results'),add=(p,tag,text)=>{const e=document.createElement(tag);e.textContent=text;p.append(e);return e};root.replaceChildren();
+ if(!t?.history?.length){add(root,'p','No 5v5 matches published yet. Standings will appear after the first result.');return}
+ add(root,'h3','Season standings');t.board.forEach(([name,pts,w,l,k,m],i)=>{const box=add(root,'article','');add(box,'strong','#'+(i+1)+'  '+name+' · '+pts+' pts');add(box,'div',w+'W – '+l+'L  ·  '+k+' kills  ·  '+m+' MVP')});
+ add(root,'h3','Recent matches');for(const [id,at,win,rows] of t.history){const box=add(root,'details','');const kills=s=>rows.reduce((n,r)=>n+(r[1]===s?r[2]:0),0);add(box,'summary',id+' · '+new Date(at*1000).toLocaleDateString()+' · Team '+win+' won · A '+kills('A')+' – '+kills('B')+' B');for(const s of 'AB'){add(box,'h4','Team '+s);for(const [name,side,k,m,pts,d] of rows)if(side===s)add(box,'p',name+(m?' ★ MVP':'')+' · '+k+' kills · '+pts+' pts'+(d?' · '+d:''))}}
+}
+showTDM(data.tdm);fighterUI.set(data); historyFrom(data); boards=data.boards;
       const m=mode.value,available=[...new Set(['1v1',...boards.map(b=>b.mode)])];
       mode.replaceChildren(...available.map(x=>new Option(x,x)));mode.value=available.includes(m)?m:'1v1';
       loaded=true; failed=false; raw=next;
