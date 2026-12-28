@@ -30,8 +30,7 @@ section,details{padding:18px;background:#141a25;border-radius:14px;margin:14px 0
 <div class="row">Win a set <b>50 RC</b></div><div class="row">Lose a set <b>20 RC</b></div><div class="row">Every three consecutive wins <b>+25 RC</b></div><div class="row">Beat a reigning champion <b>+50 RC</b></div><div class="row">Beat an undefeated fighter with a prior win <b>+75 RC</b></div><div class="row">Defend a title <b>+100 RC</b></div><div class="row">Win a tournament <b>+500 RC</b></div>
 <p>Streaks span all divisions and reset after a loss. A title counts in the division or matching weight class. Each bonus pays once per qualifying set, even with multiple belts.</p>
 <h2>Champion rewards</h2><p>Current belt holders earn a gold banner, a glowing crown and a personalized victory poster. Open a champion’s profile and choose the poster under Trading card &amp; season recaps.</p><p>At season close, each division’s top three earn permanent gold, silver or bronze profile medals. Tied fighters share placement.</p><p>Discord role rewards are paused. In-game marks, growth boosts and game skins are unavailable. Rogue cosmetics are for the league only.</p></section>
-<section id="wallet" hidden><h2>My wallet</h2><p>Run <b>/wallet</b> in Discord and tap <b>View my wallet and shop</b>. If Gambit attaches a wallet file instead, open it here.</p><input type="file" id="file" accept=".json" aria-label="Open wallet file">
-<p>Private snapshot only. Keep your link or file private. Reloading this page clears your data. Use /wallet again after purchases.</p><div id="ledger"></div></section>
+<section id="wallet" hidden><h2>My wallet &amp; inventory</h2><p>Browse the entire shop without logging in. Open your private account to check your Rogue Coins, items and purchase history.</p><p><a href="https://f7rsl7ojvy.apps.bot-hosting.cloud/">Open my private account ↗</a></p><p>On a new device, run /login in Rogue. Purchases still happen through Gambit in Discord.</p></section>
 <details><summary>How do I link my fighter and buy items?</summary>
 <p>Register your fighter with /registerfighter. Ask an admin to verify you, then select your registered name and Discord account in /league link.</p><code>/league link fighter:Ghost member:@Ghost</code>
 <p>Staff must select the member. Leaving it blank unlinks the fighter. Run /wallet to check your link.</p><p>Buy a dinosaur first. Every skin costs extra, including Default. You can skip Default and buy another skin directly. Use /shop to switch owned skins for free. /styles handles themes, borders and titles.</p></details>
@@ -66,7 +65,7 @@ function detail(x){
      const left=wallet?.points?Math.max(0,n-wallet.points[d]):null;
      put(box,'div',d+' · '+r.replace('BirdOfPrey','Bird of Prey')+' · '+n+' pts'+(left===null?'':left?' · '+left+' left':' ✓'));
    }
-   if(!wallet?.points)put(box,'p','Open a new /wallet snapshot for your progress.');
+   if(!wallet?.points)put(box,'p','Check your division points in My wallet.');
    if(['Portrait','Background','Fight','Card','Identity'].includes(x.type))put(box,'p','Equip a purchased dinosaur and skin first. Send matching game artwork to staff for public approval with /league skin.');
    if(x.type==='Identity')put(box,'p','Includes all four artwork slots, animated aura and Hall of Fame styling. Prior purchases do not reduce the price.');
    if(x.type==='Motion')put(box,'p','A moving glow around your website profile banner. Respects reduced motion.');
@@ -104,22 +103,10 @@ function tab(name){
  q.placeholder=name==='Dinosaurs'?'Find a dinosaur':name==='Styles'?'Search themes, titles or borders':'Find a skin or dinosaur';
  ti.length=1;for(let t of new Set(all.filter(x=>x.kind===name).map(x=>x.type)))ti.add(new Option(t,t));draw()
 }
-function load(data){
- if(!Number.isInteger(data.rc)||!Array.isArray(data.rows)||data.rows.length>1000||!data.rows.every(r=>Array.isArray(r)&&typeof r[0]==='string'&&typeof r[1]==='string'&&Number.isInteger(r[2])&&typeof r[3]==='string'))throw Error();
- wallet=data;owned=new Set(data.rows.map(r=>r[0]));$('balance').textContent=data.rc+' RC';
- let l=$('ledger');l.replaceChildren();put(l,'h2',data.rc+' RC · '+String(data.date));put(l,'p',data.rows.length?'Purchase history':'No purchases yet.');
- for(const [key,name,paid,date] of data.rows){let row=put(l,'div','','row');put(row,'span',date+' · '+name);put(row,'b','−'+paid+' RC')}
- tab('Wallet')
-}
-$('file').onchange=async e=>{try{let f=e.target.files[0];if(f.size>500000)throw Error();load(JSON.parse(await f.text()))}catch{$('ledger').textContent='Try a fresh wallet file from Gambit.'}};
 for(let d of all.filter(x=>x.kind==='Dinosaurs').map(x=>x.name).sort())sp.add(new Option(d,d));
-nav.forEach(b=>b.onclick=()=>tab(b.textContent));$('balance').onclick=()=>tab('Wallet');$('reset').onclick=()=>tab(kind);q.oninput=sp.onchange=ti.onchange=sort.onchange=draw;
+nav.forEach(b=>b.onclick=()=>tab(b.textContent));$('balance').onclick=()=>location.assign('https://f7rsl7ojvy.apps.bot-hosting.cloud/');$('reset').onclick=()=>tab(kind);q.oninput=sp.onchange=ti.onchange=sort.onchange=draw;
 tab('Dinosaurs');
-if(location.hash.startsWith('#wallet=')){
- const hash=location.hash.slice(8);history.replaceState(null,'',location.pathname);
- try{load(JSON.parse(atob(hash.replaceAll('-','+').replaceAll('_','/'))))}catch{tab('Wallet');$('ledger').textContent='Open a fresh link from /wallet.'}
-}
-
+if(location.hash){history.replaceState(null,'',location.pathname);tab('Wallet')}
 const liveNotice=document.createElement('p');$('count').before(liveNotice);
 liveNotice.textContent='Checking current prices…';
 fetch('https://f7rsl7ojvy.apps.bot-hosting.cloud/prices',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(data=>{
