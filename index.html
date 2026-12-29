@@ -490,6 +490,16 @@ table:has(#leaderboardBody) thead,table:has(#historyBody) thead{display:none}
 #profileBody .prestigeAura{box-shadow:0 0 13px var(--accent)}
 @media(prefers-reduced-motion:no-preference){#profileBody .prestigeAura{animation:prestigeLight 2.3s ease-in-out infinite alternate}}
 @keyframes prestigeLight{from{box-shadow:0 0 6px var(--accent)}to{box-shadow:0 0 26px var(--accent),inset 0 0 16px var(--accent)}}
+</style><style id="league-tab-fit">
+nav.nav-tabs[aria-label="League"]{display:grid;grid-template-columns:1.12fr .85fr 1.85fr 1fr .85fr;gap:0;align-items:stretch}
+nav.nav-tabs[aria-label="League"]> :is(button.nav-tab,a){min-width:0;width:100%;box-sizing:border-box;min-height:46px;height:auto;padding:8px 3px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+nav.nav-tabs[aria-label="League"]>a{display:grid;place-items:center;align-self:stretch!important}
+.nav-tabs [data-tab="tdm"] span{pointer-events:none}.nav-tabs .tdm-short{display:none}
+@media(max-width:760px){
+ nav.nav-tabs[aria-label="League"]{grid-template-columns:1.38fr .85fr .85fr 1.08fr .88fr}
+ nav.nav-tabs[aria-label="League"]> :is(button.nav-tab,a){font-size:clamp(12px,3.25vw,15px)!important;padding-inline:2px;letter-spacing:normal}
+ .nav-tabs .tdm-long{display:none}.nav-tabs .tdm-short{display:inline}
+}
 </style></head>
 <body>
 <style>
@@ -1309,7 +1319,7 @@ const fighterUI=(()=>{
   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0 16px;font-size:14px;color:#c2cde0"><span>Public league · Browse without signing in</span><a style="font-weight:700;color:#ffd187" href="https://roguechampionships.apps.bot-hosting.cloud/">My wallet &amp; inventory ↗</a></div><nav class="nav-tabs" aria-label="League">
     <button class="nav-tab active" data-tab="standings">Standings</button>
     <a href="shop.html" style="align-self:center;text-align:center;text-decoration:none;color:#ffd187;font-weight:800;font-size:clamp(12px,3vw,16px)">Shop</a>
-    <button class="nav-tab" data-tab="tdm">Team Deathmatch</button><button class="nav-tab" data-tab="history">History</button>
+    <button class="nav-tab" data-tab="tdm" aria-label="Team Deathmatch" title="Team Deathmatch"><span class="tdm-long">Team Deathmatch</span><span class="tdm-short">TDM</span></button><button class="nav-tab" data-tab="history">History</button>
     <button class="nav-tab" data-tab="rules">Rules</button>
 </nav>
 <style>
