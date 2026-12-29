@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://f7rsl7ojvy.apps.bot-hosting.cloud https://roguechampionships.apps.bot-hosting.cloud; img-src 'self' data: blob:; font-src 'self' data:; media-src https:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://f7rsl7ojvy.apps.bot-hosting.cloud https://roguechampionships.apps.bot-hosting.cloud; img-src 'self' data: blob: https://roguechampionships.apps.bot-hosting.cloud; font-src 'self' data:; media-src https:; form-action 'none'; base-uri 'none'">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rogue Championship Fights — Ranked League &amp; Tracker</title>
@@ -501,7 +501,7 @@ nav.nav-tabs[aria-label="League"]>a{display:grid;place-items:center;align-self:s
  .nav-tabs .tdm-long{display:none}.nav-tabs .tdm-short{display:inline}
 }
 </style></head>
-<body>
+<body><div id="showcase-external-links" style="text-align:center;padding:8px 12px;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;background:#151b29"><a href="https://roguechampionships.apps.bot-hosting.cloud/rank-badges" target="_top" style="color:#ffd187">Rank badges</a><a href="https://roguechampionships.apps.bot-hosting.cloud/winners" target="_top" style="color:#ffd187">Event winners</a></div><script>if(window.top!==window.self)document.getElementById("showcase-external-links").hidden=true;</script><style>#showcase-external-links[hidden]{display:none!important}</style>
 <style>
 button.pLink{padding:0;background:none;color:inherit;border:none;text-align:left;white-space:normal;overflow-wrap:anywhere;font:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ff777283}
 button.pLink:hover,button.pLink:focus-visible{color:#ff8984}
@@ -1591,6 +1591,7 @@ renderClasses();drawHistory();</script><style>
       const tr=fragment.appendChild(document.createElement('tr'));
       tr.insertCell().append(text('strong','#'+r.place));
       const who=tr.insertCell().appendChild(text('strong','','fighter'));who.innerHTML=fighterUI.markup(r.name,r.profileId);
+      tr.dataset.rogueProfile=r.profileId||'';tr.dataset.rogueRank=r.rank||'';tr.dataset.rogueDivision=r.division||'';
       const rank=tr.insertCell();
       rank.append(text('span',r.rank,'tier'),text('span','  ·  '+scope(r),'scope'));
       tr.insertCell().append(text('strong',String(r.points)),' pts');
@@ -1657,5 +1658,40 @@ for(const host of hosts){if(id!==flow||!box.open)return;if(host===hosts[1])hint.
 if(id!==flow)return;hint.textContent='Secure sign-in could not be reached from this browser. Public standings and the shop are still available.';help.hidden=false;
 }
 for(const a of document.querySelectorAll('a[href],#balance'))if(a!==link&&(hosts.includes(a.href)||a.id==='balance'))a.addEventListener('click',connect,true);
-})();</script></body>
+})();</script><style id="rogue-showcase-style">
+#leaderboardBody tr.rogue-has-art{position:relative;isolation:isolate;overflow:hidden;background-color:#141b28;background-size:cover;background-position:center}
+#leaderboardBody tr.rogue-has-art>td{background:transparent!important}
+#leaderboardBody .rogue-clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-1;opacity:.30}
+#leaderboardBody .rogue-rank-art{display:inline-block;width:36px;height:36px;object-fit:contain;vertical-align:middle;margin-right:5px}
+@media(prefers-reduced-motion:reduce){#leaderboardBody .rogue-clip{display:none}}
+</style>
+<script id="rogue-showcase-script">
+(()=>{
+const origin='https://roguechampionships.apps.bot-hosting.cloud', body=document.getElementById('leaderboardBody');
+if(!body)return;let state={backgrounds:{},ranks:[]}, rankMap=new Map(), io, pending=false;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'), saveData=navigator.connection?.saveData;
+const safe=url=>typeof url==='string'&&/^https:\/\/roguechampionships\.apps\.bot-hosting\.cloud\/showcase-(media|badge)\/[a-zA-Z0-9.]+$/.test(url);
+function apply(){
+ if(io)io.disconnect();io=new IntersectionObserver(entries=>{for(const {target,isIntersecting} of entries){if(isIntersecting&&!reduced.matches&&!saveData){if(!target.src)target.src=target.dataset.src;target.play().catch(()=>{})}else target.pause()}},{rootMargin:'60px'});
+ for(const row of body.querySelectorAll('tr[data-rogue-profile]')){
+  const bg=state.backgrounds[row.dataset.rogueProfile];
+  const key=row.dataset.rogueDivision+'/'+row.dataset.rogueRank;const rank=rankMap.get(key);
+  const old=row.querySelector('.rogue-clip');if(old){old.pause();old.remove()}
+  row.querySelector('.rogue-rank-art')?.remove();row.classList.remove('rogue-has-art');row.style.backgroundImage='';
+  if(bg&&safe(bg.url)){
+   row.classList.add('rogue-has-art');
+   if(bg.kind==='image')row.style.backgroundImage='linear-gradient(90deg,rgba(11,17,26,.88),rgba(11,17,26,.63)),url("'+bg.url+'")';
+   else if(!reduced.matches&&!saveData&&bg.kind==='video'){
+    const v=document.createElement('video');v.className='rogue-clip';v.dataset.src=bg.url;v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.preload='none';v.setAttribute('aria-hidden','true');row.cells[0].prepend(v);io.observe(v);
+   }
+  }
+  if(rank&&safe(rank.url)&&row.cells[2]){const pic=document.createElement('img');pic.className='rogue-rank-art';pic.loading='lazy';pic.alt=rank.name+' badge';pic.src=rank.url;row.cells[2].prepend(pic)}
+ }
+}
+async function refresh(){if(pending)return;pending=true;try{const r=await fetch(origin+'/showcase-data',{credentials:'omit',cache:'no-store'});if(!r.ok)return;state=await r.json();rankMap=new Map(state.ranks.map(x=>[x.key,x]));apply()}catch(e){}finally{pending=false}}
+new MutationObserver(apply).observe(body,{childList:true});reduced.addEventListener?.('change',apply);refresh();setInterval(refresh,60000);
+})();
+</script>
+
+</body>
 </html>
